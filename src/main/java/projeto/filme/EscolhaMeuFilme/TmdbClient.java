@@ -1,6 +1,9 @@
 package projeto.filme.EscolhaMeuFilme;
 
+
 import com.google.gson.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.net.URI;
@@ -9,12 +12,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.*;
 
+@Service
 public class TmdbClient {
 
     private final HttpClient client = HttpClient.newHttpClient();
     private final String apiKey;
 
-    public TmdbClient(String apiKey) {
+    public TmdbClient(@Value("${tmdb.api.key}") String apiKey) {
         this.apiKey = apiKey;
     }
 
