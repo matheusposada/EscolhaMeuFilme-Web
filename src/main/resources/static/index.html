@@ -2,28 +2,46 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EscolhaMeuFilme</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+<div class="fundo"></div>
+
 <main>
-    <h1>🎬 EscolhaMeuFilme</h1>
+    <header>
+        <h1>🎬 Escolha Meu Filme</h1>
+        <p class="subtitulo">Não sabe o que assistir? A gente escolhe por você.</p>
+    </header>
 
-    <div class="controles">
-        <select id="categoria">
-            <option value="">Carregando categorias...</option>
-        </select>
-        <button id="btnSortear">Sortear filme</button>
+    <div class="card-controles">
+        <div class="campo">
+            <label for="categoria">Categoria</label>
+            <select id="categoria">
+                <option value="">Carregando categorias...</option>
+            </select>
+        </div>
+
+        <button id="btnSortear">
+            <span id="textoBtn">Recomendar Filme</span>
+        </button>
     </div>
 
-    <div id="resultado" class="resultado escondido">
-        <h2 id="titulo"></h2>
-        <p id="anoNota"></p>
-        <p id="sinopse"></p>
+    <div id="resultado" class="card-resultado escondido">
+        <img id="poster" class="poster" alt="Pôster do filme">
+        <div class="info-filme">
+            <span class="badge" id="badgeNota"></span>
+            <h2 id="titulo"></h2>
+            <p class="ano" id="ano"></p>
+            <p class="sinopse" id="sinopse"></p>
+        </div>
     </div>
 
-    <p id="mensagemErro" class="erro escondido"></p>
+    <p id="mensagemErro" class="mensagem-erro escondido"></p>
 </main>
 
 <script src="script.js"></script>

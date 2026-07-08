@@ -15,6 +15,7 @@ import java.util.*;
 @Service
 public class TmdbClient {
 
+    private static final String IMAGEM_BASE_URL = "https://image.tmdb.org/t/p/w500";
     private final HttpClient client = HttpClient.newHttpClient();
     private final String apiKey;
 
@@ -71,8 +72,13 @@ public class TmdbClient {
                 String sinopse = filmeJson.has("overview")
                         ? filmeJson.get("overview").getAsString()
                         : null;
+                String posterPath = filmeJson.has("poster_path") && !filmeJson.get("poster_path").isJsonNull()
+                        ? filmeJson.get("poster_path").getAsString()
+                        : null;
 
-                filmes.add(new Filme(titulo, dataLancamento, nota, sinopse));
+                String posterUrl = posterPath != null ? IMAGEM_BASE_URL + posterPath : null;
+
+                filmes.add(new Filme(titulo, dataLancamento, nota, sinopse, posterUrl));
             }
         }
 
