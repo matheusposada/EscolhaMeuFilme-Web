@@ -48,7 +48,7 @@ Aplicativo web que recomenda filmes com base na categoria escolhida pelo usuári
 4. Rode a classe `EscolhaMeuFilmeApplication`
 
 5. Acesse no navegador:
-http://localhost:8080
+http://localhost:8081
 
 ## Endpoints da API
 
