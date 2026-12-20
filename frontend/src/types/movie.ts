@@ -6,6 +6,7 @@ export interface MovieResponse {
   nota: number
   sinopse: string | null
   posterUrl: string | null
+  backdropUrl: string | null
 }
 
 export interface Movie {
@@ -14,6 +15,7 @@ export interface Movie {
   rating: number
   overview: string | null
   posterUrl: string | null
+  backdropUrl: string | null
 }
 
 export interface MovieDrawResult {

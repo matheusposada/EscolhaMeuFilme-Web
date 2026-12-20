@@ -1,8 +1,9 @@
 import { API_ENDPOINTS, CATEGORY_QUERY_PARAM } from '../constants/api.ts'
 import type { Category } from '../types/category.ts'
+import type { Highlight } from '../types/highlight.ts'
 import type { Movie } from '../types/movie.ts'
-import { toCategories, toMovie } from './responseMappers.ts'
-import { isCategoryResponse, isMovieResponse } from './responseValidators.ts'
+import { toCategories, toHighlights, toMovie } from './responseMappers.ts'
+import { isCategoryResponse, isHighlightListResponse, isMovieResponse } from './responseValidators.ts'
 
 async function fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
   const response = await fetch(url, { signal })
@@ -38,4 +39,14 @@ export async function fetchRandomMovie(category: string, signal: AbortSignal): P
   }
 
   return toMovie(body)
+}
+
+export async function fetchHighlights(signal: AbortSignal): Promise<Highlight[]> {
+  const body = await fetchJson(API_ENDPOINTS.highlights, signal)
+
+  if (!isHighlightListResponse(body)) {
+    throw new Error('A lista de destaques veio em um formato inesperado.')
+  }
+
+  return toHighlights(body)
 }
