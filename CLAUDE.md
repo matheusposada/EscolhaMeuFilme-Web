@@ -82,7 +82,7 @@ frontend/
   public/         Arquivos servidos na raiz (favicon)
 ```
 
-Arquivos existentes até agora no frontend React (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (veio do template; cobre `node_modules` e `dist`), `src/main.tsx` (importa fontes e CSS), `src/index.css` (Tailwind, `@theme` e estilo base do `body`), `src/App.tsx` (provisório), `src/types/` (`movie.ts`, `category.ts`), `src/constants/api.ts`, `src/utils/` (`typeGuards.ts`, `text.ts`), `src/services/` (`responseValidators.ts`, `responseMappers.ts`, `movieApi.ts`). Ainda não há `public/`.
+Arquivos existentes até agora no frontend React (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (veio do template; cobre `node_modules` e `dist`), `src/main.tsx` (importa fontes e CSS), `src/index.css` (Tailwind, `@theme` e estilo base do `body`), `src/App.tsx` (provisório), `src/types/` (`movie.ts`, `category.ts`), `src/constants/api.ts`, `src/utils/` (`typeGuards.ts`, `text.ts`), `src/services/` (`responseValidators.ts`, `responseMappers.ts`, `movieApi.ts`), `src/types/asyncState.ts`, `src/utils/` (`errors.ts`, `loadAsyncState.ts`), `src/hooks/` (`useCategories.ts`, `useMovieDraw.ts`). Ainda não há `public/`.
 
 ## Regras de qualidade (definidas pelo Matheus, obrigatórias)
 
@@ -189,6 +189,11 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 - **`Category { value, label }`:** `value` é o nome original, enviado à API; `label` é o capitalizado, só para exibir.
 - **Ordenação com `localeCompare('pt-BR')`:** o `.sort()` do front antigo compara códigos de caractere e mandava "Ação" para depois de "Aventura".
 - **Query string com `URLSearchParams`:** codifica acento e espaço (o espaço vira `+`, que o Spring entende; testado com "ficção científica").
+- **Estado assíncrono como união discriminada (`AsyncState<T>`):** `idle | loading | success (com data) | error`. Um estado só, em vez de `isLoading` + `hasError` + `data` soltos, que permitiriam combinações impossíveis (carregando e com erro ao mesmo tempo). O TypeScript só deixa ler `data` depois de checar `status === 'success'`.
+- **`loadAsyncState` em `utils/`:** o `try/catch` de "carregou, deu erro ou foi cancelado" é igual nos dois hooks; fica num utilitário sem React. Cancelamento (`AbortError`) não muda o estado.
+- **`AbortController` nos hooks:** `useCategories` cancela ao desmontar (no `StrictMode` de desenvolvimento o efeito roda duas vezes, e a primeira requisição é cancelada). `useMovieDraw` cancela o sorteio anterior a cada clique, para uma resposta atrasada não sobrescrever a mais recente, e o pendente ao desmontar.
+- **Estado inicial em vez de `setState` no efeito:** `useCategories` já começa em `loading`, então o efeito só chama `setState` quando a resposta chega.
+- **Hooks com export nomeado** (`export function useCategories`); componentes com `export default`.
 - **Imports com extensão `.ts`/`.tsx`:** segue o padrão do template (`allowImportingTsExtensions`) e permite rodar utilitários direto no Node para testes rápidos.
 - **Vite, não Create React App:** CRA foi descontinuado; Vite é o padrão atual.
 - **oxlint, não ESLint:** é o linter que o template atual do Vite traz (o portfólio usou ESLint porque o template da época era outro). Tem as regras de que o projeto precisa, é bem mais rápido e usa um único arquivo de configuração. `react/only-export-components` equivale ao `react-refresh/only-export-components` do ESLint.
@@ -226,19 +231,20 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 - **Passo 0:** tag `v1-vanilla` no `ad665bb` (último commit do front antigo) e branch `feat/react-rewrite`.
 - **Passo 1:** base Vite + React + TypeScript em `frontend/`, `strict`, oxlint (`no-explicit-any`, `no-console`), proxy de `/filmes` para a API, `.gitignore`.
 - **Passo 2:** Tailwind v4 (`@tailwindcss/vite`, em `devDependencies`), tokens de tema (com `accent-hover` escurecido por contraste), estilo base do `body` e fontes com Fontsource.
+- **Passo 3:** tipos (`MovieResponse`, `Movie`, `CategoryResponse`, `Category`), type guards em `utils/typeGuards.ts`, utilitários de texto, validadores e conversores em `services/`, `services/movieApi.ts` (`fetchCategories`, `fetchRandomMovie`) e endpoints em `constants/api.ts`.
 
 **Pronto, aguardando commit:**
 
-- **Passo 3:** tipos (`MovieResponse`, `Movie`, `CategoryResponse`, `Category`), type guards em `utils/typeGuards.ts`, utilitários de texto, validadores e conversores em `services/`, `services/movieApi.ts` (`fetchCategories`, `fetchRandomMovie`) e endpoints em `constants/api.ts`. As funções de `movieApi.ts` só passam a ser usadas no Passo 4 (por isso o build ainda não as inclui).
+- **Passo 4:** tipo `AsyncState<T>`, utilitários `isAbortError` e `loadAsyncState`, hooks `useCategories` e `useMovieDraw` (carregamento, erro, cancelamento). Os hooks só passam a ser usados no Passo 5 (por isso o build ainda não os inclui).
 
 **Pendente (plano da reescrita):**
-- **Passo 4:** hooks `useCategories` e `useMovieDraw` (carregamento, erro, cancelamento).
+
 - **Passo 5:** componentes (cabeçalho, seletor de categoria, botão, `MovieCard` conforme a seção "Card do filme", mensagem de erro, fundo) e `App`.
 - **Passo 6:** integração com o Spring: saída do build em `static/`, remoção dos arquivos antigos, `Dockerfile` com etapa Node, teste do `.jar` localmente.
 - **Passo 7:** acabamento: Prettier, `.editorconfig`, `.gitattributes`, revisão no navegador (responsivo, teclado, Lighthouse), favicon, README atualizado (sem emoji, stack nova, como rodar os dois lados).
 - **Passo 8:** deploy no Render a partir da `main` e conferência em produção.
 
-**Verificação:** `npm run lint` e `npm run build` passam até o Passo 3; conferido que o oxlint barra `any` e `console` e que o CSS gerado usa os tokens. Validadores e conversores do Passo 3 testados com respostas reais da API (rodando os `.ts` direto no Node) e com casos inválidos. Ainda não revisado no navegador por Claude.
+**Verificação:** `npm run lint` e `npm run build` passam até o Passo 4; conferido que o oxlint barra `any` e `console` e que o CSS gerado usa os tokens. Validadores e conversores do Passo 3 testados com respostas reais da API (rodando os `.ts` direto no Node) e com casos inválidos. `loadAsyncState` testado com a API real: sucesso, erro 500 e requisição cancelada (não altera o estado). Os hooks em si ainda não rodaram num componente. Ainda não revisado no navegador por Claude.
 
 ## Git e commits
 
