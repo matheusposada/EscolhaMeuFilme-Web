@@ -82,7 +82,7 @@ frontend/
   public/         Arquivos servidos na raiz (favicon)
 ```
 
-Arquivos existentes até agora no frontend React (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (veio do template; cobre `node_modules` e `dist`), `src/main.tsx` (importa fontes e CSS), `src/index.css` (Tailwind, `@theme` e estilo base do `body`), `src/App.tsx` (provisório). Ainda não há `public/`.
+Arquivos existentes até agora no frontend React (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (veio do template; cobre `node_modules` e `dist`), `src/main.tsx` (importa fontes e CSS), `src/index.css` (Tailwind, `@theme` e estilo base do `body`), `src/App.tsx` (provisório), `src/types/` (`movie.ts`, `category.ts`), `src/constants/api.ts`, `src/utils/` (`typeGuards.ts`, `text.ts`), `src/services/` (`responseValidators.ts`, `responseMappers.ts`, `movieApi.ts`). Ainda não há `public/`.
 
 ## Regras de qualidade (definidas pelo Matheus, obrigatórias)
 
@@ -183,7 +183,13 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 - **Mesma origem, sem CORS:** em desenvolvimento, o `server.proxy` do Vite repassa `/filmes` para `http://localhost:8081`; em produção, o Spring serve o build do React. Assim o backend não precisa de configuração de CORS.
 - **Build do React servido pelo Spring:** o `vite build` gera os arquivos em `src/main/resources/static/` (que passa a ser saída gerada e entra no `.gitignore`), e o `Dockerfile` ganha uma etapa Node que roda `npm ci` e `npm run build` antes do Maven. Alternativa a avaliar: `frontend-maven-plugin`.
 - **Sem biblioteca de requisições:** são duas chamadas; `fetch` em `services/` + hooks (`useCategories`, `useMovieDraw`) bastam. Usar `AbortController` para não atualizar estado de componente desmontado.
-- **Validação da resposta da API no frontend:** o TypeScript não verifica dados que chegam pela rede.
+- **Validação da resposta da API no frontend:** o TypeScript não verifica dados que chegam pela rede. `fetchJson` devolve `unknown`; os type guards (`isMovieResponse`, `isCategoryResponse`) confirmam o formato, e só então os conversores (`toMovie`, `toCategories`) montam os tipos da interface. Formato inesperado vira `Error`, tratado como qualquer falha de rede.
+- **Type guards genéricos em `utils/`, os da API em `services/`:** `isRecord`, `isNullableString` e `isFiniteNumber` servem para qualquer dado; `isMovieResponse` conhece o contrato do backend.
+- **Texto vazio vira `null` na conversão** (`toNullIfBlank`): o TMDB às vezes manda data ou sinopse como `""`; assim a interface só precisa tratar `null`.
+- **`Category { value, label }`:** `value` é o nome original, enviado à API; `label` é o capitalizado, só para exibir.
+- **Ordenação com `localeCompare('pt-BR')`:** o `.sort()` do front antigo compara códigos de caractere e mandava "Ação" para depois de "Aventura".
+- **Query string com `URLSearchParams`:** codifica acento e espaço (o espaço vira `+`, que o Spring entende; testado com "ficção científica").
+- **Imports com extensão `.ts`/`.tsx`:** segue o padrão do template (`allowImportingTsExtensions`) e permite rodar utilitários direto no Node para testes rápidos.
 - **Vite, não Create React App:** CRA foi descontinuado; Vite é o padrão atual.
 - **oxlint, não ESLint:** é o linter que o template atual do Vite traz (o portfólio usou ESLint porque o template da época era outro). Tem as regras de que o projeto precisa, é bem mais rápido e usa um único arquivo de configuração. `react/only-export-components` equivale ao `react-refresh/only-export-components` do ESLint.
 - **`main.tsx` valida o `#root`** com `if` e erro claro, em vez da asserção `!`, que esconderia o problema.
@@ -193,6 +199,7 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 
 - **O `script.js` atual não codifica a categoria na URL** (`?categoria=${categoria}`). Na reescrita, use `encodeURIComponent` (ou `URLSearchParams`): "ficção científica" tem espaço e acento.
 - O `TmdbClient` faz 3 requisições ao TMDB por sorteio e busca os gêneros de novo a cada chamada; no plano gratuito do Render, a primeira resposta pode levar dezenas de segundos. A interface precisa de estado de carregamento claro.
+- Em desenvolvimento (com `spring-boot-devtools`), o erro 500 do Spring vem com o `trace` Java inteiro no JSON. Mais um motivo para o frontend não exibir o corpo do erro.
 - O `Dockerfile` expõe 8080, mas a porta real vem de `PORT` (`server.port=${PORT:8081}`); o Render define `PORT`.
 - No `MovieCard`, `transition` sem sufixo anima todas as propriedades; use `transition-transform` no zoom do pôster. A sinopse precisa de `line-clamp`, senão sinopses longas empurram o painel para fora do card (que tem `overflow-hidden`).
 - **Tailwind só gera classes escritas por inteiro** no código. Não monte nomes de classe por concatenação parcial.
@@ -218,21 +225,20 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 
 - **Passo 0:** tag `v1-vanilla` no `ad665bb` (último commit do front antigo) e branch `feat/react-rewrite`.
 - **Passo 1:** base Vite + React + TypeScript em `frontend/`, `strict`, oxlint (`no-explicit-any`, `no-console`), proxy de `/filmes` para a API, `.gitignore`.
+- **Passo 2:** Tailwind v4 (`@tailwindcss/vite`, em `devDependencies`), tokens de tema (com `accent-hover` escurecido por contraste), estilo base do `body` e fontes com Fontsource.
 
 **Pronto, aguardando commit:**
 
-- **Passo 2:** Tailwind v4 (`@tailwindcss/vite`, em `devDependencies`), tokens de tema (com `accent-hover` escurecido por contraste), estilo base do `body` e fontes com Fontsource.
+- **Passo 3:** tipos (`MovieResponse`, `Movie`, `CategoryResponse`, `Category`), type guards em `utils/typeGuards.ts`, utilitários de texto, validadores e conversores em `services/`, `services/movieApi.ts` (`fetchCategories`, `fetchRandomMovie`) e endpoints em `constants/api.ts`. As funções de `movieApi.ts` só passam a ser usadas no Passo 4 (por isso o build ainda não as inclui).
 
 **Pendente (plano da reescrita):**
-
-- **Passo 3:** tipos (`MovieResponse`, `Movie`, `CategoryMap`), validação e conversão, `services/` com as duas chamadas e os endpoints em `constants/`.
 - **Passo 4:** hooks `useCategories` e `useMovieDraw` (carregamento, erro, cancelamento).
 - **Passo 5:** componentes (cabeçalho, seletor de categoria, botão, `MovieCard` conforme a seção "Card do filme", mensagem de erro, fundo) e `App`.
 - **Passo 6:** integração com o Spring: saída do build em `static/`, remoção dos arquivos antigos, `Dockerfile` com etapa Node, teste do `.jar` localmente.
 - **Passo 7:** acabamento: Prettier, `.editorconfig`, `.gitattributes`, revisão no navegador (responsivo, teclado, Lighthouse), favicon, README atualizado (sem emoji, stack nova, como rodar os dois lados).
 - **Passo 8:** deploy no Render a partir da `main` e conferência em produção.
 
-**Verificação:** `npm run lint` e `npm run build` passam até o Passo 2; conferido que o oxlint barra `any` e `console` e que o CSS gerado usa os tokens. Ainda não revisado no navegador por Claude.
+**Verificação:** `npm run lint` e `npm run build` passam até o Passo 3; conferido que o oxlint barra `any` e `console` e que o CSS gerado usa os tokens. Validadores e conversores do Passo 3 testados com respostas reais da API (rodando os `.ts` direto no Node) e com casos inválidos. Ainda não revisado no navegador por Claude.
 
 ## Git e commits
 
