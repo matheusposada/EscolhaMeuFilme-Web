@@ -7,9 +7,8 @@ import type {
   MovieDetails,
   MovieDetailsResponse,
   MovieResponse,
-  StreamingService,
-  StreamingServiceResponse,
 } from '../types/movie.ts'
+import type { StreamingService, StreamingServiceResponse } from '../types/streaming.ts'
 import { capitalizeFirstLetter, toNullIfBlank } from '../utils/text.ts'
 
 const CATEGORY_SORT_LOCALE = 'pt-BR'
@@ -23,7 +22,11 @@ function toCastMember(response: CastMemberResponse): CastMember {
 }
 
 function toStreamingService(response: StreamingServiceResponse): StreamingService {
-  return { name: response.nome, logoUrl: toNullIfBlank(response.logoUrl) }
+  return { id: response.id, name: response.nome, logoUrl: toNullIfBlank(response.logoUrl) }
+}
+
+export function toStreamingServices(response: StreamingServiceResponse[]): StreamingService[] {
+  return response.map(toStreamingService)
 }
 
 function toMovieDetails(response: MovieDetailsResponse): MovieDetails {

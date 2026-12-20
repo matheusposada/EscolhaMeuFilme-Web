@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import type { StreamingService } from '../types/movie.ts'
+import type { StreamingService } from '../types/streaming.ts'
 
 interface StreamingLogoProps {
   service: StreamingService

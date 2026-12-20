@@ -34,3 +34,11 @@ export function formatRuntime(totalMinutes: number): string {
 export function formatNameList(names: string[]): string {
   return NAME_LIST_FORMATTER.format(names)
 }
+
+export function buildStreamingFilterLabel(selectedCount: number): string {
+  if (selectedCount === 0) {
+    return UI_TEXT.streamingFilterTitle
+  }
+  const selectedWord = selectedCount === 1 ? UI_TEXT.streamingSelectedSingular : UI_TEXT.streamingSelectedPlural
+  return `${UI_TEXT.streamingFilterTitle} (${selectedCount} ${selectedWord})`
+}

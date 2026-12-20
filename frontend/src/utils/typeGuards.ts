@@ -18,6 +18,10 @@ export function isNullableFiniteNumber(value: unknown): value is number | null {
   return value === null || isFiniteNumber(value)
 }
 
+export function isFiniteNumberArray(value: unknown): value is number[] {
+  return isArrayOf(value, isFiniteNumber)
+}
+
 export function isArrayOf<T>(value: unknown, isItem: (item: unknown) => item is T): value is T[] {
   return Array.isArray(value) && value.every(isItem)
 }

@@ -22,7 +22,7 @@ function WhereToWatch({ details }: WhereToWatchProps): ReactElement {
         {streamingServices.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
             {streamingServices.map((service) => (
-              <li key={service.name}>
+              <li key={service.id}>
                 <StreamingLogo service={service} />
               </li>
             ))}

@@ -65,7 +65,7 @@ src/main/java/projeto/filme/EscolhaMeuFilme/
   Destaque.java                     Record (titulo, posterUrl) para a parede de pôsteres
   DetalhesFilme.java                Record (duracaoMinutos, diretores, elenco, streamings, ondeAssistirUrl)
   Ator.java                         Record (nome, personagem, fotoUrl)
-  Streaming.java                    Record (nome, logoUrl)
+  Streaming.java                    Record (id, nome, logoUrl)
 src/main/resources/
   application.properties            Porta (${PORT:8081}) e inclusão do profile "secrets"
   application-secrets.properties    API key (não versionado)
@@ -91,7 +91,7 @@ frontend/
 
 Arquivos commitados no frontend (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (cobre `node_modules` e `dist`), `src/main.tsx`, `src/index.css`, `src/App.tsx`, `src/types/` (`movie.ts`, `category.ts`, `asyncState.ts`, `highlight.ts`), `src/constants/` (`api.ts`, `messages.ts`, `rating.ts`, `styles.ts`, `genreIcons.ts`), `src/utils/` (`typeGuards.ts`, `text.ts`, `errors.ts`, `loadAsyncState.ts`, `starRating.ts`, `formatters.ts`, `categories.ts`, `getErrorMessage.ts`, `genreIcon.ts`, `random.ts`, `columns.ts`, `asyncState.ts`), `src/services/` (`responseValidators.ts`, `responseMappers.ts`, `movieApi.ts`), `src/hooks/` (`useAsyncResource.ts`, `useCategories.ts`, `useHighlights.ts`, `useMovieDraw.ts`), `src/components/` (`Logo`, `Button`, `GenreIcon`, `HomeScreen`, `CategorySentence`, `DrawPanel`, `PosterWall`, `PosterWallColumn`, `ErrorMessage`, `Tag`, `StarRating`, `MoviePoster`, e ainda `MovieCard`, removido no Passo 5f). Ainda não há `public/`.
 
-Novos no Passo 5g (aguardando commit): `src/hooks/useIsOverflowing.ts`, `src/components/` (`ExpandableText`, `WhereToWatch`, `StreamingLogo`, `CastMemberItem`). O Passo 5f foi commitado (`useToggle`, `useFocusOnMount`, `useCenterSelectedItem`, `scrollBehavior`, `mediaQueries`, `MovieScreen`, `MovieBackdrop`, `MovieInfo`, `FlippingPoster`, `MovieCardFront`, `MovieCardBack`, `FlipHint`, `GenreTiles`, `GenreTile`); a lista acima ainda não inclui esses arquivos.
+Novos nos Passos 5g e 5h: `src/hooks/` (`useIsOverflowing.ts`, `useStoredState.ts`, `useStreamingServices.ts`, `useModalDialog.ts`), `src/utils/` (`storage.ts`, `arrays.ts`, `streaming.ts`), `src/types/streaming.ts`, `src/constants/storage.ts`, `src/components/` (`ExpandableText`, `WhereToWatch`, `StreamingLogo`, `CastMemberItem`, `StreamingFilter`, `StreamingDialog`, `StreamingToggle`). O Passo 5f foi commitado (`useToggle`, `useFocusOnMount`, `useCenterSelectedItem`, `scrollBehavior`, `mediaQueries`, `MovieScreen`, `MovieBackdrop`, `MovieInfo`, `FlippingPoster`, `MovieCardFront`, `MovieCardBack`, `FlipHint`, `GenreTiles`, `GenreTile`); a lista acima ainda não inclui esses arquivos.
 
 
 ## Regras de qualidade (definidas pelo Matheus, obrigatórias)
@@ -136,13 +136,15 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 | Método | Endpoint                           | Resposta                                                                      |
 | ------ | ---------------------------------- | ----------------------------------------------------------------------------- |
 | GET    | `/filmes/categorias`               | Objeto `{ "nome do gênero em minúsculas": idDoGenero }` (ordem não garantida) |
-| GET    | `/filmes/sortear?categoria={nome}` | `{ id, titulo, dataLancamento, nota, sinopse, posterUrl, backdropUrl, detalhes }`; `detalhes` = `{ duracaoMinutos, diretores[], elenco[{ nome, personagem, fotoUrl }], streamings[{ nome, logoUrl }], ondeAssistirUrl }` ou `null` |
+| GET    | `/filmes/streamings`               | Lista `[{ id, nome, logoUrl }]`: os 10 streamings principais no Brasil, na ordem de `STREAMINGS_PRINCIPAIS` |
+| GET    | `/filmes/sortear?categoria={nome}&streamings={id,id}` | `{ id, titulo, dataLancamento, nota, sinopse, posterUrl, backdropUrl, detalhes }`; `detalhes` = `{ duracaoMinutos, diretores[], elenco[{ nome, personagem, fotoUrl }], streamings[{ id, nome, logoUrl }], ondeAssistirUrl }` ou `null` |
 | GET    | `/filmes/destaques`                | Lista `[{ titulo, posterUrl }]`: ~20 filmes em alta na semana (TMDB `trending/movie/week`), só os que têm pôster |
 
 - `dataLancamento`, `sinopse`, `posterUrl` e `backdropUrl` podem vir `null` ou vazios.
 - `detalhes` vem de uma chamada extra ao TMDB só para o filme sorteado (`/movie/{id}?append_to_response=credits,watch/providers`): 4 requisições por sorteio. Se ela falhar, o controller devolve o filme com `detalhes: null` em vez de erro. Elenco limitado a 6 (`TAMANHO_ELENCO`); streamings são só os de assinatura (`flatrate`) no Brasil (`PAIS_STREAMING`); filme sem streaming vem com lista vazia e `ondeAssistirUrl` nulo. O TMDB não traduz o personagem (vem em inglês) e lista variantes do mesmo serviço como itens separados ("Netflix" e "Netflix Standard with Ads", vários "Amazon Channel").
+- `streamings` é opcional (ids separados por vírgula): o `discover` recebe `watch_region=BR`, `with_watch_monetization_types=flatrate` e `with_watch_providers` com os ids unidos por `|` ("ou"), codificado como `%7C` porque `URI.create` recusa o caractere puro. Gênero sem filmes (com ou sem filtro) responde **404** (`ResponseStatusException`); o frontend mostra "Nenhum filme desse gênero nos seus streamings".
 - Tamanhos de imagem (constantes no `TmdbClient`): pôster do sorteio `w500`, pôster da parede `w342` (menor, porque são muitos e aparecem escurecidos), backdrop `w1280`, foto de ator `w185`, logo de streaming `w92`.
-- Categoria inválida ou sem filmes gera `RuntimeException` no backend, ou seja, HTTP 500 sem corpo útil. O frontend mostra uma mensagem genérica; não tente ler texto de erro do corpo.
+- Categoria inválida gera `RuntimeException` no backend, ou seja, HTTP 500 sem corpo útil; categoria sem filmes gera 404. O frontend mostra uma mensagem genérica; não tente ler texto de erro do corpo.
 - Os nomes das categorias vêm em minúsculas e com acento/espaço ("ficção científica"); o frontend ordena e capitaliza só para exibir, e envia o valor original.
 
 ## Design
@@ -230,6 +232,12 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - **Verso do pôster mostra o que não está na tela** (pedido do Matheus: antes repetia título, nota e sinopse): elenco, direção (`formatNameList` com `Intl.ListFormat`, "A e B") e duração (`formatRuntime`, "2h 15min"). No celular o card passou para `w-52` para caber; o personagem só aparece a partir de `sm`.
 - **"Ler mais" só quando o texto foi cortado:** `useIsOverflowing` compara `scrollHeight` com `clientHeight` num `ResizeObserver` (mede de novo ao girar a tela ou carregar a fonte). Expandido, o texto não transborda mais; por isso o botão aparece se `isExpanded || isOverflowing`. Botão com `aria-expanded`/`aria-controls`.
 - **"Onde assistir" com crédito à JustWatch:** os termos do TMDB exigem citar a JustWatch onde os dados aparecem. Logos com `alt` igual ao nome do serviço; link externo com `target="_blank"`, `rel="noopener noreferrer"` e aviso "(abre em nova aba)" para leitor de tela. A API não tem link direto para cada streaming, só para a página do TMDB.
+- **Filtro "Meus streamings" (ideia da esposa do Matheus):** botão no cabeçalho das duas telas (só ícone e contador no celular) que abre um `<dialog>` nativo com os 10 serviços; nenhum marcado = sem filtro. Escolhido pelo Matheus no lugar de logos sempre visíveis ou de um segundo seletor na frase. O filtro vale para "Sortear", "Surpreenda-me" e ladrilhos.
+  - **`<dialog>` com `showModal()`** (`useModalDialog`): foco preso, Esc e fundo inerte sem código; o foco volta ao botão ao fechar. Clique no fundo fecha (`event.target === event.currentTarget`).
+  - **Escolha lembrada no navegador** (`useStoredState` + `readStoredValue`/`writeStoredValue`, chave `STREAMINGS_STORAGE_KEY`): o valor lido é `unknown` e passa por `isFiniteNumberArray`; `localStorage` bloqueado não quebra nada, só não lembra.
+  - **`keepAvailableStreamingIds`:** ids salvos que saíram da lista são ignorados, para não haver filtro invisível.
+  - **Erro com tipo:** `fetchJson` lança `HttpError` (com `status`), o estado `error` de `AsyncState` guarda o erro, e `getErrorMessage` usa `isNotFoundError` para trocar a mensagem genérica pela de "nenhum filme".
+  - Ids dos streamings no Java como constantes nomeadas (`NETFLIX = 8`...), não como comentários.
 - **Diretores em lista:** filmes de animação costumam ter dois ("Enrolados").
 - **`Filme.toString()` removido:** sobra do app de terminal, sem uso e com emoji.
 - **Uma mensagem de erro por vez** (`getErrorMessage`): erro nas categorias tem prioridade.
@@ -306,12 +314,15 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 - **Passo 5f-1 (base):** `useToggle`, `useFocusOnMount`, `useCenterSelectedItem`, `getScrollBehavior` e `REDUCED_MOTION_QUERY`, `formatReleaseDate`, textos novos e `CARD_FACE_CLASSES`.
 - **Passo 5f-2 (tela do sorteio):** `useMovieDraw` com `latestResult`, `fade-in` e degradês do backdrop, `MovieScreen` (backdrop, informações, pôster que gira, ladrilhos), primeira e segunda tela trocadas pelo `App`, `MovieCard` antigo e a animação `panel-in` removidos, guarda de "sorteando" movida do `DrawPanel` para o `App`.
-
-**Pronto, aguardando commit:**
-
 - **Passo 5g (detalhes do filme), em dois commits:**
   - backend: `Ator`, `Streaming`, `DetalhesFilme`, `TmdbClient.buscarDetalhes`, `Filme` com `id` e `detalhes` (`comDetalhes`), controller tolerante a falha nos detalhes;
   - frontend: tipos, validadores e conversores dos detalhes (`isArrayOf`, `isString`, `isNullableFiniteNumber`), `ExpandableText` + `useIsOverflowing`, `WhereToWatch` + `StreamingLogo`, verso com `CastMemberItem`, `formatRuntime` e `formatNameList` (`formatReleaseDate` removido).
+
+**Pronto, aguardando commit:**
+
+- **Passo 5h (filtro de streamings), em dois commits:**
+  - backend: `Streaming` com `id`, `GET /filmes/streamings`, parâmetro `streamings` no sorteio, 404 para gênero sem filmes;
+  - frontend: `types/streaming.ts`, `HttpError`/`isNotFoundError`, erro guardado no `AsyncState`, `fetchStreamingServices` e `streamings` no sorteio, `useStreamingServices`, `useStoredState` + `utils/storage.ts`, `useModalDialog`, `toggleItem`, `keepAvailableStreamingIds`, `StreamingFilter`, `StreamingDialog`, `StreamingToggle`, `headerAction` nas duas telas.
 
 **Pendente (plano da reescrita):**
 
@@ -329,6 +340,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Passo 5e: lint e build passam; Edge headless em 1280×800 e 390×844 sem rolagem lateral; Tab percorre seletor, "Sortear filme" e "Surpreenda-me"; Enter no "Surpreenda-me" sorteia categoria e filme e o foco fica no botão; com `prefers-reduced-motion` a parede para (`animation-name: none`); sem erros no console. Sem rolagem em 320×568, 320×640, 360×640, 390×844, 780×600, 780×1024, 1024×600, 1280×720 e 1920×1080; parede coberta em 0%, 50% e 100% da animação.
 - Passo 5f: lint e build passam; Edge headless em 1280×800, 1024×768 e 390×844 sem rolagem lateral; foco vai para o título do filme após o primeiro sorteio; pôster gira (rótulo "Ver capa" no verso); ladrilho sorteia e fica `aria-pressed`; `aria-live` anuncia o filme; erro 500 simulado mostra a mensagem e mantém o filme; sem backdrop, o pôster desfocado aparece; "Faroeste" (fim da lista) fica visível na fileira sem rolar a página; com movimento reduzido o pôster entra parado; sem erros no console.
 - Passo 5g: `.\mvnw.cmd test` passa; `/filmes/sortear` devolve `detalhes` (testado com drama, animação e comédia; filme sem streaming no Brasil vem com lista vazia). No navegador (1280×800 e 390×844): "Ler mais" aparece em sinopse longa e alterna `aria-expanded`; "Onde assistir" mostra logos e link; o verso cabe no card nos dois tamanhos (6 atores, direção e duração); sem erros no console.
+- Passo 5h: `.\mvnw.cmd test` passa; `/filmes/streamings` devolve os 10 serviços; "terror" com Disney+ e HBO Max sorteou filme disponível neles; "faroeste" só na Crunchyroll responde 404. No navegador: painel abre pelo teclado com foco dentro, Esc e clique no fundo fecham e o foco volta ao botão; escolha sobrevive ao recarregar (`[337,1899]`); a URL do sorteio leva `streamings=337,1899`; "Limpar seleção" zera; a mensagem de "nenhum filme" aparece e o filme anterior fica; primeira tela continua sem rolagem em 320×568 e 780×600; sem erros no console.
 - No protótipo neon foram conferidos no navegador (Edge headless): teclado (Tab, Enter e Espaço no card), foco mantido no botão após o sorteio com `aria-disabled`, `prefers-reduced-motion` e ausência de rolagem lateral no celular. Repetir essas verificações nas telas novas.
 
 ## Git e commits
@@ -343,4 +355,5 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 - Build do React: etapa Node no `Dockerfile` ou `frontend-maven-plugin`?
 - Agrupar variantes do mesmo streaming ("Netflix" e "Netflix Standard with Ads", "Amazon Channel")? O Matheus vai avaliar depois de ver.
-- Vale ajustar mais o backend (cache dos gêneros e dos destaques, resposta 404 em vez de 500 para categoria inválida) ou fica para depois da reescrita?
+- "Surpreenda-me" com filtro pode cair num gênero sem filmes e mostrar a mensagem de "nenhum filme"; vale tentar outro gênero automaticamente?
+- Vale ajustar mais o backend (cache dos gêneros, dos destaques e da lista de streamings; 400 em vez de 500 para categoria inválida) ou fica para depois da reescrita?

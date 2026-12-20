@@ -12,6 +12,6 @@ export async function loadAsyncState<T>(
     if (isAbortError(error)) {
       return
     }
-    onStateChange({ status: 'error' })
+    onStateChange({ status: 'error', error })
   }
 }

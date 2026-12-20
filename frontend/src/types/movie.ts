@@ -1,14 +1,10 @@
 import type { Category } from './category.ts'
+import type { StreamingService, StreamingServiceResponse } from './streaming.ts'
 
 export interface CastMemberResponse {
   nome: string
   personagem: string | null
   fotoUrl: string | null
-}
-
-export interface StreamingServiceResponse {
-  nome: string
-  logoUrl: string | null
 }
 
 export interface MovieDetailsResponse {
@@ -33,11 +29,6 @@ export interface CastMember {
   name: string
   character: string | null
   photoUrl: string | null
-}
-
-export interface StreamingService {
-  name: string
-  logoUrl: string | null
 }
 
 export interface MovieDetails {

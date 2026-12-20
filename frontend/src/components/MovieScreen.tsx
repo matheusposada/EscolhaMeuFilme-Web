@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { UI_TEXT } from '../constants/messages.ts'
 import { useFocusOnMount } from '../hooks/useFocusOnMount.ts'
 import type { Category } from '../types/category.ts'
@@ -15,6 +15,7 @@ interface MovieScreenProps {
   selectedCategory: Category | undefined
   isDrawing: boolean
   errorMessage: string | null
+  headerAction: ReactNode
   onDraw: () => void
   onSurprise: () => void
   onCategorySelect: (category: Category) => void
@@ -26,6 +27,7 @@ function MovieScreen({
   selectedCategory,
   isDrawing,
   errorMessage,
+  headerAction,
   onDraw,
   onSurprise,
   onCategorySelect,
@@ -37,8 +39,9 @@ function MovieScreen({
   return (
     <section className="relative isolate flex min-h-svh flex-col overflow-hidden">
       <MovieBackdrop movie={result.movie} />
-      <header className="px-5 py-4 sm:px-12 sm:py-6">
+      <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-12 sm:py-6">
         <Logo />
+        {headerAction}
       </header>
       <div
         key={movieKey}
