@@ -82,7 +82,7 @@ frontend/
   public/         Arquivos servidos na raiz (favicon)
 ```
 
-Arquivos existentes até agora no frontend React (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (veio do template; cobre `node_modules` e `dist`), `src/main.tsx` (importa fontes e CSS), `src/index.css` (Tailwind, `@theme` e estilo base do `body`), `src/App.tsx` (provisório), `src/types/` (`movie.ts`, `category.ts`), `src/constants/api.ts`, `src/utils/` (`typeGuards.ts`, `text.ts`), `src/services/` (`responseValidators.ts`, `responseMappers.ts`, `movieApi.ts`), `src/types/asyncState.ts`, `src/utils/` (`errors.ts`, `loadAsyncState.ts`), `src/hooks/` (`useCategories.ts`, `useMovieDraw.ts`). Ainda não há `public/`.
+Arquivos existentes até agora no frontend React (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (veio do template; cobre `node_modules` e `dist`), `src/main.tsx` (importa fontes e CSS), `src/index.css` (Tailwind, `@theme` e estilo base do `body`), `src/App.tsx` (provisório), `src/types/` (`movie.ts`, `category.ts`), `src/constants/api.ts`, `src/utils/` (`typeGuards.ts`, `text.ts`), `src/services/` (`responseValidators.ts`, `responseMappers.ts`, `movieApi.ts`), `src/types/asyncState.ts`, `src/utils/` (`errors.ts`, `loadAsyncState.ts`), `src/hooks/` (`useCategories.ts`, `useMovieDraw.ts`), `src/constants/` (`messages.ts`, `rating.ts`, `styles.ts`), `src/utils/` (`starRating.ts`, `formatters.ts`, `categories.ts`, `getErrorMessage.ts`), `src/components/` (`Background`, `Header`, `CategorySelect`, `DrawButton`, `DrawForm`, `ErrorMessage`, `Tag`, `StarRating`, `MoviePoster`, `MovieCard`). O `App.tsx` já monta a página real. Ainda não há `public/`.
 
 ## Regras de qualidade (definidas pelo Matheus, obrigatórias)
 
@@ -147,22 +147,27 @@ O visual atual é escuro, com vermelho de destaque, cards arredondados e brilhos
 | `field`        | `#0f0f11` | fundo do select                                                           |
 | `border`       | `#2a2a2e` | bordas de cards e campos                                                  |
 | `foreground`   | `#f5f5f5` | texto principal (18,1:1 no fundo)                                         |
-| `muted`        | `#a3a3a8` | rótulos, ano, subtítulo (7,9:1 no fundo; 6,9:1 em `surface`)              |
+| `muted`        | `#a3a3a8` | rótulos, ano, subtítulo (7,9:1 no fundo; 6,9:1 em `surface`; 7,6:1 em `field`) |
+| `disabled`     | `#3a3a3e` | fundo do botão desabilitado (`muted` por cima: 4,5:1)                     |
+| `danger`       | `#ff8a8a` | texto da mensagem de erro (8,3:1 sobre `accent/10`)                       |
+| `star`         | `#f5c542` | estrelas da nota (decorativas, `aria-hidden`)                             |
 
 - Texto sobre `accent` é **branco puro** (`text-white`): o `foreground` sobre o vermelho dá 4,4:1, abaixo do mínimo.
 - Confira o contraste de toda cor nova numericamente (mínimo 4,5:1 em texto pequeno) e registre aqui.
-- Cores que aparecem só no card ou na mensagem de erro (dourado das estrelas, vermelho claro do erro) viram token no passo em que forem usadas.
+- Painel de vidro do card (`bg-black/70` sobre o pôster): no pior caso (pôster branco) o fundo fica `#4d4d4d`; branco dá 8,5:1 e `text-white/80` dá 6,1:1. Não use menos que `/70` no texto nem menos opacidade no vidro sem recalcular.
+- Animações e efeitos no `@theme`/`@utility` do `index.css`: `animate-card-in` (card: fade e sobe), `animate-panel-in` (painel sobe, com atraso), `bg-glow` (brilhos radiais do fundo). `color-scheme: dark` no `:root` faz controles nativos (lista do `select`, barra de rolagem) ficarem escuros.
+- Anel de foco: `FOCUS_RING_CLASSES` em `constants/styles.ts` (contorno `accent` só no foco por teclado, `focus-visible`), usado no `select` e no botão.
 - O `body` recebe fundo, fonte e cor de texto em `@layer base` no `index.css`; os componentes não repetem isso.
 - Fontes **hospedadas no próprio site com Fontsource**, importadas no `main.tsx`: `font-sans` = `'Inter Variable'` (`@fontsource-variable/inter`, um arquivo cobre todos os pesos); `font-display` = Poppins só no peso 700 (`@fontsource/poppins/700.css`), usado nos títulos. Para outro peso da Poppins, importe o CSS correspondente. O build lista vários arquivos de fonte (um por alfabeto), mas o navegador baixa só os do alfabeto usado na página, graças ao `unicode-range`.
-- Layout: coluna central de até 900px; card de controles (select + botão) e, abaixo, o card do filme centralizado. Abaixo de 700px o card de controles empilha select e botão.
-- Movimento: as animações de entrada do card do filme usam `motion-reduce:animate-none`; o zoom do pôster no hover usa `motion-reduce:transform-none`.
+- Layout: coluna central de até 900px; card de controles (select + botão) e, abaixo, o card do filme centralizado. Abaixo de 640px (`sm`) o card de controles empilha select e botão.
+- Movimento: as animações de entrada do card do filme usam `motion-reduce:animate-none`; o zoom do pôster só existe com `motion-safe:group-hover:scale-110`.
 
 ### Card do filme (`MovieCard`, Passo 5)
 
 Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia com painel de vidro por cima). Decidido pelo Matheus: feito só na reescrita em React (o front antigo não muda), só com os dados que a API já devolve e com os detalhes subindo sozinhos.
 
-- **Formato:** o pôster ocupa o card inteiro, proporção 2:3 (`aspect-[2/3]`, a mesma dos pôsteres do TMDB), largura máxima de cerca de 325px e `w-full` no celular. Cantos bem arredondados (`rounded-2xl`), `overflow-hidden` e sombra.
-- **Painel de detalhes:** fica na parte de baixo, sobre o pôster, com fundo escuro translúcido e desfoque (`bg-black/65 backdrop-blur-lg`), texto branco.
+- **Formato:** o pôster ocupa o card inteiro, proporção 2:3 (`aspect-2/3`, a mesma dos pôsteres do TMDB), largura máxima de 324px (`max-w-81`) e `w-full` no celular. Cantos bem arredondados (`rounded-2xl`), `overflow-hidden` e sombra.
+- **Painel de detalhes:** fica na parte de baixo, sobre o pôster, com fundo escuro translúcido e desfoque (`bg-black/70 backdrop-blur-lg`), texto branco.
 - **Conteúdo do painel, em ordem:**
   - título (`h2`, negrito);
   - ano, mais apagado ("Ano desconhecido" sem data);
@@ -170,9 +175,9 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
   - a categoria escolhida como etiqueta em pílula (contorno `accent`);
   - sinopse com `line-clamp` para não passar do card ("Sinopse não disponível." quando vazia).
   - Sem duração, classificação indicativa, vários gêneros nem elenco: a API não devolve esses dados, e buscá-los exigiria mais chamadas ao TMDB (sorteio mais lento no Render gratuito).
-- **Entrada:** o card aparece (fade + sobe um pouco) com o pôster, e logo depois o painel desliza de baixo para cima (animação com atraso). Não depende de hover, então funciona no celular e no teclado. Ao sortear outro filme, as animações rodam de novo (usar `key` com o título no componente).
-- **Hover:** só um detalhe extra: o pôster dá um leve zoom (`group-hover:scale-110` com `transition-transform`).
-- **Estrelas:** a nota do TMDB vai de 0 a 10 e vira 0 a 5, arredondada para meia estrela. O cálculo fica em `utils/` (ex.: `toStarRating`), com constantes nomeadas (`MAX_TMDB_RATING = 10`, `STAR_COUNT = 5`). Os ícones vêm do `react-icons` (estrela cheia, meia e vazia), em dourado; as estrelas são `aria-hidden` e o texto acessível diz "Nota 3,9 de 5". O número é formatado com `Intl.NumberFormat('pt-BR')`, não com `toFixed`, para usar vírgula.
+- **Entrada:** o card aparece (fade + sobe um pouco) com o pôster, e logo depois o painel desliza de baixo para cima (animação com atraso). Não depende de hover, então funciona no celular e no teclado. Ao sortear outro filme, as animações rodam de novo sem precisar de `key`: durante o carregamento o card sai da tela (estado `loading`) e volta montado do zero.
+- **Hover:** só um detalhe extra: o pôster dá um leve zoom (`motion-safe:group-hover:scale-110` com `transition-transform`).
+- **Estrelas:** a nota do TMDB vai de 0 a 10 e vira 0 a 5, arredondada para meia estrela. O cálculo fica em `utils/starRating.ts` (`toStarRating`, `getStarKinds`), com constantes nomeadas (`MAX_TMDB_RATING = 10`; `STAR_COUNT = 5` e `STAR_ICONS: Record<StarKind, IconType>` em `constants/rating.ts`, sem cadeia de `if` para escolher o ícone). Os ícones vêm do `react-icons` (estrela cheia, meia e vazia), em dourado; as estrelas são `aria-hidden` e o texto acessível diz "Nota 3,9 de 5". O número é formatado com `Intl.NumberFormat('pt-BR')`, não com `toFixed`, para usar vírgula.
 - **Sem pôster:** como o card é o pôster, em vez de escondê-lo mostrar um fundo `surface` com um ícone de filme centralizado (`aria-hidden`).
 - **Imagem:** `alt` com o título do filme, `object-cover`, `loading` padrão (é o conteúdo principal, não deve ser adiado).
 - Acessibilidade: `label` ligado ao `select`; botão desabilitado durante o carregamento com texto "Recomendando..."; mensagem de erro em região `role="alert"`; `alt` do pôster com o título do filme; decoração com `aria-hidden`.
@@ -193,6 +198,11 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 - **`loadAsyncState` em `utils/`:** o `try/catch` de "carregou, deu erro ou foi cancelado" é igual nos dois hooks; fica num utilitário sem React. Cancelamento (`AbortError`) não muda o estado.
 - **`AbortController` nos hooks:** `useCategories` cancela ao desmontar (no `StrictMode` de desenvolvimento o efeito roda duas vezes, e a primeira requisição é cancelada). `useMovieDraw` cancela o sorteio anterior a cada clique, para uma resposta atrasada não sobrescrever a mais recente, e o pendente ao desmontar.
 - **Estado inicial em vez de `setState` no efeito:** `useCategories` já começa em `loading`, então o efeito só chama `setState` quando a resposta chega.
+- **`useMovieDraw` devolve `MovieDrawResult { movie, category }`:** a etiqueta do card mostra a categoria do filme sorteado, não a que está selecionada agora (o visitante pode trocar o select depois do sorteio).
+- **Categoria selecionada derivada, sem efeito:** o `App` guarda só o valor escolhido; `findSelectedCategory` devolve a categoria correspondente ou a primeira da lista. Assim, quando as categorias chegam, a primeira já vale como selecionada, sem `useEffect` para "inicializar" o estado.
+- **`DrawForm` é um `<form>` com botão `type="submit"`:** Enter no select também sorteia, e o navegador cuida do teclado.
+- **Uma mensagem de erro por vez** (`getErrorMessage`): erro nas categorias tem prioridade, porque sem elas não há sorteio.
+- **Textos da interface em `constants/messages.ts` (`UI_TEXT`):** componentes não têm texto solto.
 - **Hooks com export nomeado** (`export function useCategories`); componentes com `export default`.
 - **Imports com extensão `.ts`/`.tsx`:** segue o padrão do template (`allowImportingTsExtensions`) e permite rodar utilitários direto no Node para testes rápidos.
 - **Vite, não Create React App:** CRA foi descontinuado; Vite é o padrão atual.
@@ -232,19 +242,20 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 - **Passo 1:** base Vite + React + TypeScript em `frontend/`, `strict`, oxlint (`no-explicit-any`, `no-console`), proxy de `/filmes` para a API, `.gitignore`.
 - **Passo 2:** Tailwind v4 (`@tailwindcss/vite`, em `devDependencies`), tokens de tema (com `accent-hover` escurecido por contraste), estilo base do `body` e fontes com Fontsource.
 - **Passo 3:** tipos (`MovieResponse`, `Movie`, `CategoryResponse`, `Category`), type guards em `utils/typeGuards.ts`, utilitários de texto, validadores e conversores em `services/`, `services/movieApi.ts` (`fetchCategories`, `fetchRandomMovie`) e endpoints em `constants/api.ts`.
+- **Passo 4:** tipo `AsyncState<T>`, utilitários `isAbortError` e `loadAsyncState`, hooks `useCategories` e `useMovieDraw` (carregamento, erro, cancelamento).
 
-**Pronto, aguardando commit:**
+**Pronto, aguardando commit (sugestão: dois commits):**
 
-- **Passo 4:** tipo `AsyncState<T>`, utilitários `isAbortError` e `loadAsyncState`, hooks `useCategories` e `useMovieDraw` (carregamento, erro, cancelamento). Os hooks só passam a ser usados no Passo 5 (por isso o build ainda não os inclui).
+- **Passo 5a (infraestrutura):** tokens `disabled`, `danger`, `star`, animações, `bg-glow` e `color-scheme`; `constants/` (`messages.ts`, `rating.ts`, `styles.ts`); `utils/` (`starRating.ts`, `formatters.ts`, `categories.ts`, `getErrorMessage.ts`); `AsyncStatus` e `MovieDrawResult`; `useMovieDraw` passa a receber `Category` e devolver `MovieDrawResult`.
+- **Passo 5b (interface):** componentes `Background`, `Header`, `CategorySelect`, `DrawButton`, `DrawForm`, `ErrorMessage`, `Tag`, `StarRating`, `MoviePoster`, `MovieCard` e o `App` montando a página.
 
 **Pendente (plano da reescrita):**
 
-- **Passo 5:** componentes (cabeçalho, seletor de categoria, botão, `MovieCard` conforme a seção "Card do filme", mensagem de erro, fundo) e `App`.
 - **Passo 6:** integração com o Spring: saída do build em `static/`, remoção dos arquivos antigos, `Dockerfile` com etapa Node, teste do `.jar` localmente.
 - **Passo 7:** acabamento: Prettier, `.editorconfig`, `.gitattributes`, revisão no navegador (responsivo, teclado, Lighthouse), favicon, README atualizado (sem emoji, stack nova, como rodar os dois lados).
 - **Passo 8:** deploy no Render a partir da `main` e conferência em produção.
 
-**Verificação:** `npm run lint` e `npm run build` passam até o Passo 4; conferido que o oxlint barra `any` e `console` e que o CSS gerado usa os tokens. Validadores e conversores do Passo 3 testados com respostas reais da API (rodando os `.ts` direto no Node) e com casos inválidos. `loadAsyncState` testado com a API real: sucesso, erro 500 e requisição cancelada (não altera o estado). Os hooks em si ainda não rodaram num componente. Ainda não revisado no navegador por Claude.
+**Verificação:** `npm run lint` e `npm run build` passam até o Passo 5; no Passo 5 conferido que as classes novas aparecem no CSS gerado, que `getStarKinds` arredonda certo (ex.: 7,357 vira 3 cheias e meia) e que o proxy do Vite (servidor do Matheus na 5173) entrega `/filmes/categorias` e `/filmes/sortear`. O visual do Passo 5 depende da revisão do Matheus no navegador. conferido que o oxlint barra `any` e `console` e que o CSS gerado usa os tokens. Validadores e conversores do Passo 3 testados com respostas reais da API (rodando os `.ts` direto no Node) e com casos inválidos. `loadAsyncState` testado com a API real: sucesso, erro 500 e requisição cancelada (não altera o estado). Os hooks em si ainda não rodaram num componente. Ainda não revisado no navegador por Claude.
 
 ## Git e commits
 
