@@ -19,13 +19,18 @@ export function getReleaseYear(releaseDate: string | null): string {
   return releaseDate?.slice(0, YEAR_LENGTH) ?? UI_TEXT.unknownYear
 }
 
-// Uma data "AAAA-MM-DD" é lida como meia-noite em UTC; sem timeZone UTC, no Brasil ela apareceria como o dia anterior.
-const RELEASE_DATE_FORMATTER = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'UTC' })
+const MINUTES_PER_HOUR = 60
+const NAME_LIST_FORMATTER = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
 
-export function formatReleaseDate(releaseDate: string | null): string {
-  const date = releaseDate ? new Date(releaseDate) : null
-  if (!date || Number.isNaN(date.getTime())) {
-    return UI_TEXT.unknownReleaseDate
+export function formatRuntime(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR)
+  const minutes = totalMinutes % MINUTES_PER_HOUR
+  if (hours === 0) {
+    return `${minutes}min`
   }
-  return RELEASE_DATE_FORMATTER.format(date)
+  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}min`
+}
+
+export function formatNameList(names: string[]): string {
+  return NAME_LIST_FORMATTER.format(names)
 }

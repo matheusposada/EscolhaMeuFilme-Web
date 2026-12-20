@@ -1,9 +1,40 @@
 import type { Category, CategoryResponse } from '../types/category.ts'
 import type { Highlight, HighlightResponse } from '../types/highlight.ts'
-import type { Movie, MovieResponse } from '../types/movie.ts'
+import type {
+  CastMember,
+  CastMemberResponse,
+  Movie,
+  MovieDetails,
+  MovieDetailsResponse,
+  MovieResponse,
+  StreamingService,
+  StreamingServiceResponse,
+} from '../types/movie.ts'
 import { capitalizeFirstLetter, toNullIfBlank } from '../utils/text.ts'
 
 const CATEGORY_SORT_LOCALE = 'pt-BR'
+
+function toCastMember(response: CastMemberResponse): CastMember {
+  return {
+    name: response.nome,
+    character: toNullIfBlank(response.personagem),
+    photoUrl: toNullIfBlank(response.fotoUrl),
+  }
+}
+
+function toStreamingService(response: StreamingServiceResponse): StreamingService {
+  return { name: response.nome, logoUrl: toNullIfBlank(response.logoUrl) }
+}
+
+function toMovieDetails(response: MovieDetailsResponse): MovieDetails {
+  return {
+    runtimeMinutes: response.duracaoMinutos,
+    directors: response.diretores,
+    cast: response.elenco.map(toCastMember),
+    streamingServices: response.streamings.map(toStreamingService),
+    watchPageUrl: toNullIfBlank(response.ondeAssistirUrl),
+  }
+}
 
 export function toMovie(response: MovieResponse): Movie {
   return {
@@ -13,6 +44,7 @@ export function toMovie(response: MovieResponse): Movie {
     overview: toNullIfBlank(response.sinopse),
     posterUrl: toNullIfBlank(response.posterUrl),
     backdropUrl: toNullIfBlank(response.backdropUrl),
+    details: response.detalhes ? toMovieDetails(response.detalhes) : null,
   }
 }
 

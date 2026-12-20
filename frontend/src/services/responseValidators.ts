@@ -1,7 +1,44 @@
 import type { CategoryResponse } from '../types/category.ts'
 import type { HighlightResponse } from '../types/highlight.ts'
-import type { MovieResponse } from '../types/movie.ts'
-import { isFiniteNumber, isNullableString, isRecord } from '../utils/typeGuards.ts'
+import type {
+  CastMemberResponse,
+  MovieDetailsResponse,
+  MovieResponse,
+  StreamingServiceResponse,
+} from '../types/movie.ts'
+import {
+  isArrayOf,
+  isFiniteNumber,
+  isNullableFiniteNumber,
+  isNullableString,
+  isRecord,
+  isString,
+} from '../utils/typeGuards.ts'
+
+function isCastMemberResponse(value: unknown): value is CastMemberResponse {
+  return (
+    isRecord(value) && isString(value.nome) && isNullableString(value.personagem) && isNullableString(value.fotoUrl)
+  )
+}
+
+function isStreamingServiceResponse(value: unknown): value is StreamingServiceResponse {
+  return isRecord(value) && isString(value.nome) && isNullableString(value.logoUrl)
+}
+
+function isMovieDetailsResponse(value: unknown): value is MovieDetailsResponse {
+  return (
+    isRecord(value) &&
+    isNullableFiniteNumber(value.duracaoMinutos) &&
+    isArrayOf(value.diretores, isString) &&
+    isArrayOf(value.elenco, isCastMemberResponse) &&
+    isArrayOf(value.streamings, isStreamingServiceResponse) &&
+    isNullableString(value.ondeAssistirUrl)
+  )
+}
+
+function isNullableMovieDetailsResponse(value: unknown): value is MovieDetailsResponse | null {
+  return value === null || isMovieDetailsResponse(value)
+}
 
 export function isMovieResponse(value: unknown): value is MovieResponse {
   return (
@@ -11,7 +48,8 @@ export function isMovieResponse(value: unknown): value is MovieResponse {
     isFiniteNumber(value.nota) &&
     isNullableString(value.sinopse) &&
     isNullableString(value.posterUrl) &&
-    isNullableString(value.backdropUrl)
+    isNullableString(value.backdropUrl) &&
+    isNullableMovieDetailsResponse(value.detalhes)
   )
 }
 
@@ -24,5 +62,5 @@ function isHighlightResponse(value: unknown): value is HighlightResponse {
 }
 
 export function isHighlightListResponse(value: unknown): value is HighlightResponse[] {
-  return Array.isArray(value) && value.every(isHighlightResponse)
+  return isArrayOf(value, isHighlightResponse)
 }

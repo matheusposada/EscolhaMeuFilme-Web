@@ -6,8 +6,10 @@ import { getReleaseYear } from '../utils/formatters.ts'
 import { getGenreIcon } from '../utils/genreIcon.ts'
 import Button from './Button.tsx'
 import ErrorMessage from './ErrorMessage.tsx'
+import ExpandableText from './ExpandableText.tsx'
 import StarRating from './StarRating.tsx'
 import Tag from './Tag.tsx'
+import WhereToWatch from './WhereToWatch.tsx'
 
 interface MovieInfoProps {
   result: MovieDrawResult
@@ -31,12 +33,17 @@ function MovieInfo({ result, titleRef, isDrawing, errorMessage, onDraw, onSurpri
       >
         {movie.title}
       </h1>
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-medium">
+      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-medium">
         <span>{getReleaseYear(movie.releaseDate)}</span>
         <StarRating tmdbRating={movie.rating} />
       </div>
-      <p className="mb-8 line-clamp-4 leading-relaxed text-foreground/85">{movie.overview ?? UI_TEXT.missingOverview}</p>
-      <div className="flex flex-wrap gap-2 sm:gap-3">
+      {movie.details && (
+        <div className="mb-5">
+          <WhereToWatch details={movie.details} />
+        </div>
+      )}
+      <ExpandableText text={movie.overview ?? UI_TEXT.missingOverview} />
+      <div className="mt-8 flex flex-wrap gap-2 sm:gap-3">
         <Button
           type="button"
           variant="primary"

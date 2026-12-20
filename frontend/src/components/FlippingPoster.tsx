@@ -14,7 +14,7 @@ function FlippingPoster({ movie }: FlippingPosterProps): ReactElement {
   const [isFlipped, toggleFlipped] = useToggle(false)
 
   return (
-    <div className="group relative aspect-2/3 w-44 shrink-0 animate-card-in perspective-distant motion-reduce:animate-none sm:w-56 lg:w-72 lg:rotate-3">
+    <div className="group relative aspect-2/3 w-52 shrink-0 animate-card-in perspective-distant motion-reduce:animate-none sm:w-56 lg:w-72 lg:rotate-3">
       <div
         className={`relative size-full transition-transform duration-700 transform-3d motion-reduce:transition-none ${isFlipped ? 'rotate-y-180' : ''}`}
       >
