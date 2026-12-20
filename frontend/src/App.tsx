@@ -1,22 +1,22 @@
 import { useState, type ReactElement } from 'react'
-import Background from './components/Background.tsx'
-import DrawForm from './components/DrawForm.tsx'
-import ErrorMessage from './components/ErrorMessage.tsx'
-import Header from './components/Header.tsx'
+import HomeScreen from './components/HomeScreen.tsx'
 import MovieCard from './components/MovieCard.tsx'
 import { useCategories } from './hooks/useCategories.ts'
+import { useHighlights } from './hooks/useHighlights.ts'
 import { useMovieDraw } from './hooks/useMovieDraw.ts'
+import { getDataOrDefault } from './utils/asyncState.ts'
 import { findSelectedCategory } from './utils/categories.ts'
 import { getErrorMessage } from './utils/getErrorMessage.ts'
+import { pickRandomItem } from './utils/random.ts'
 
 function App(): ReactElement {
   const categoriesState = useCategories()
+  const highlightsState = useHighlights()
   const { state: drawState, drawMovie } = useMovieDraw()
   const [selectedValue, setSelectedValue] = useState('')
 
-  const categories = categoriesState.status === 'success' ? categoriesState.data : []
+  const categories = getDataOrDefault(categoriesState, [])
   const selectedCategory = findSelectedCategory(categories, selectedValue)
-  const errorMessage = getErrorMessage(categoriesState.status, drawState.status)
 
   function handleDraw(): void {
     if (selectedCategory) {
@@ -24,25 +24,33 @@ function App(): ReactElement {
     }
   }
 
+  function handleSurprise(): void {
+    const randomCategory = pickRandomItem(categories)
+    if (randomCategory) {
+      setSelectedValue(randomCategory.value)
+      drawMovie(randomCategory)
+    }
+  }
+
   return (
-    <>
-      <Background />
-      <main className="mx-auto flex min-h-screen w-full max-w-225 flex-col justify-center px-5 py-10">
-        <Header />
-        <DrawForm
-          categories={categories}
-          selectedValue={selectedCategory?.value ?? ''}
-          isLoadingCategories={categoriesState.status === 'loading'}
-          isDrawing={drawState.status === 'loading'}
-          onCategoryChange={setSelectedValue}
-          onSubmit={handleDraw}
-        />
-        {errorMessage && <ErrorMessage message={errorMessage} />}
-        {drawState.status === 'success' && (
+    <main>
+      <HomeScreen
+        categories={categories}
+        selectedCategory={selectedCategory}
+        highlights={getDataOrDefault(highlightsState, [])}
+        isLoadingCategories={categoriesState.status === 'loading'}
+        isDrawing={drawState.status === 'loading'}
+        errorMessage={getErrorMessage(categoriesState.status, drawState.status)}
+        onCategoryChange={setSelectedValue}
+        onDraw={handleDraw}
+        onSurprise={handleSurprise}
+      />
+      {drawState.status === 'success' && (
+        <section className="px-5 py-16">
           <MovieCard movie={drawState.data.movie} category={drawState.data.category} />
-        )}
-      </main>
-    </>
+        </section>
+      )}
+    </main>
   )
 }
 

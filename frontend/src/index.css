@@ -18,11 +18,19 @@
 
   --animate-card-in: card-in 0.4s ease-out both;
   --animate-panel-in: panel-in 0.5s ease-out 0.35s both;
+  --animate-wall-up: wall-scroll 70s linear infinite;
+  --animate-wall-down: wall-scroll 70s linear infinite reverse;
 
   @keyframes card-in {
     from {
       opacity: 0;
       transform: translateY(10px);
+    }
+  }
+
+  @keyframes wall-scroll {
+    to {
+      transform: translateY(-50%);
     }
   }
 
@@ -33,10 +41,23 @@
   }
 }
 
-@utility bg-glow {
+@utility wall-tilt {
+  transform: translate(-50%, -50%) perspective(1400px) rotateX(16deg) rotateY(-14deg) rotateZ(-8deg);
+}
+
+@utility bg-wall-fade-side {
   background:
-    radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 45%),
-    radial-gradient(circle at 90% 100%, rgb(122 77 255 / 0.1), transparent 45%);
+    radial-gradient(circle at 75% 50%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 60%),
+    linear-gradient(to right, var(--color-background) 0%, color-mix(in srgb, var(--color-background) 70%, transparent) 30%, color-mix(in srgb, var(--color-background) 35%, transparent) 100%),
+    linear-gradient(to top, var(--color-background) 0%, transparent 25%),
+    linear-gradient(to bottom, var(--color-background) 0%, transparent 20%);
+}
+
+@utility bg-wall-fade-bottom {
+  background:
+    linear-gradient(to bottom, var(--color-background) 0%, transparent 28%),
+    linear-gradient(to top, var(--color-background) 5%, color-mix(in srgb, var(--color-background) 55%, transparent) 55%, color-mix(in srgb, var(--color-background) 35%, transparent) 100%),
+    radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--color-accent) 20%, transparent), transparent 70%);
 }
 
 @layer base {
