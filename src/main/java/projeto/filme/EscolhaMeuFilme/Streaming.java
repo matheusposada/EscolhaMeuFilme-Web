@@ -1,4 +1,4 @@
 package projeto.filme.EscolhaMeuFilme;
 
-public record Streaming(String nome, String logoUrl) {
+public record Streaming(int id, String nome, String logoUrl) {
 }

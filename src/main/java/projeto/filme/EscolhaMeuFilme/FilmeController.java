@@ -1,6 +1,8 @@
 package projeto.filme.EscolhaMeuFilme;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -26,8 +28,14 @@ public class FilmeController {
         return tmdbClient.buscarDestaques();
     }
 
+    @GetMapping("/streamings")
+    public List<Streaming> listarStreamings() {
+        return tmdbClient.buscarStreamingsPrincipais();
+    }
+
     @GetMapping("/sortear")
-    public Filme sortearFilme(@RequestParam String categoria) {
+    public Filme sortearFilme(@RequestParam String categoria,
+                              @RequestParam(defaultValue = "") List<Integer> streamings) {
         Map<String, Integer> generos = tmdbClient.buscarGeneros();
 
         String categoriaNormalizada = categoria.trim().toLowerCase();
@@ -37,10 +45,11 @@ public class FilmeController {
         }
 
         int idGenero = generos.get(categoriaNormalizada);
-        List<Filme> filmes = tmdbClient.buscarFilmesPorGenero(idGenero);
+        List<Filme> filmes = tmdbClient.buscarFilmesPorGenero(idGenero, streamings);
 
         if (filmes.isEmpty()) {
-            throw new RuntimeException("Nenhum filme encontrado para essa categoria.");
+            // 404 em vez de 500: com filtro de streaming, ficar sem filmes é um resultado esperado, não uma falha.
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Nenhum filme encontrado para essa categoria.");
         }
 
         Random random = new Random();

@@ -11,6 +11,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class TmdbClient {
@@ -25,6 +26,22 @@ public class TmdbClient {
     private static final int TAMANHO_ELENCO = 6;
     private static final String PAIS_STREAMING = "BR";
     private static final String CARGO_DIRETOR = "Director";
+    // Lista curta e na ordem de exibição: o TMDB tem 91 serviços no Brasil, muitos pequenos ou só de aluguel.
+    private static final int NETFLIX = 8;
+    private static final int PRIME_VIDEO = 119;
+    private static final int DISNEY_PLUS = 337;
+    private static final int HBO_MAX = 1899;
+    private static final int GLOBOPLAY = 307;
+    private static final int APPLE_TV = 350;
+    private static final int PARAMOUNT_PLUS = 531;
+    private static final int CLARO_VIDEO = 167;
+    private static final int CRUNCHYROLL = 283;
+    private static final int MUBI = 11;
+    private static final List<Integer> STREAMINGS_PRINCIPAIS = List.of(
+            NETFLIX, PRIME_VIDEO, DISNEY_PLUS, HBO_MAX, GLOBOPLAY,
+            APPLE_TV, PARAMOUNT_PLUS, CLARO_VIDEO, CRUNCHYROLL, MUBI);
+    // Barra vertical codificada: o TMDB a lê como "ou", e URI.create recusa o caractere puro.
+    private static final String SEPARADOR_OU = "%7C";
 
     private final HttpClient client = HttpClient.newHttpClient();
     private final String apiKey;
@@ -50,12 +67,39 @@ public class TmdbClient {
         return generos;
     }
 
-    public List<Filme> buscarFilmesPorGenero(int idGenero) {
+    public List<Filme> buscarFilmesPorGenero(int idGenero, List<Integer> idsStreamings) {
+        String filtroStreamings = montarFiltroStreamings(idsStreamings);
         List<Filme> filmes = new ArrayList<>();
         for (int pagina = 1; pagina <= PAGINAS_POR_GENERO; pagina++) {
-            filmes.addAll(buscarFilmesDaPagina(idGenero, pagina));
+            filmes.addAll(buscarFilmesDaPagina(idGenero, filtroStreamings, pagina));
         }
         return filmes;
+    }
+
+    public List<Streaming> buscarStreamingsPrincipais() {
+        String url = API_BASE_URL + "/watch/providers/movie?api_key=" + apiKey
+                + "&language=pt-BR"
+                + "&watch_region=" + PAIS_STREAMING;
+
+        Map<Integer, Streaming> porId = new HashMap<>();
+        for (JsonElement el : buscarResultados(url)) {
+            Streaming streaming = converterStreaming(el.getAsJsonObject());
+            porId.put(streaming.id(), streaming);
+        }
+        return STREAMINGS_PRINCIPAIS.stream()
+                .filter(porId::containsKey)
+                .map(porId::get)
+                .toList();
+    }
+
+    private String montarFiltroStreamings(List<Integer> idsStreamings) {
+        if (idsStreamings.isEmpty()) {
+            return "";
+        }
+        String ids = idsStreamings.stream().map(String::valueOf).collect(Collectors.joining(SEPARADOR_OU));
+        return "&watch_region=" + PAIS_STREAMING
+                + "&with_watch_monetization_types=flatrate"
+                + "&with_watch_providers=" + ids;
     }
 
     public List<Destaque> buscarDestaques() {
@@ -134,20 +178,25 @@ public class TmdbClient {
             return streamings;
         }
         for (JsonElement el : provedores.getAsJsonArray("flatrate")) {
-            JsonObject provedor = el.getAsJsonObject();
-            streamings.add(new Streaming(
-                    provedor.get("provider_name").getAsString(),
-                    montarUrlImagem(LOGO_STREAMING_BASE_URL, lerTextoOuNulo(provedor, "logo_path"))));
+            streamings.add(converterStreaming(el.getAsJsonObject()));
         }
         return streamings;
     }
 
-    private List<Filme> buscarFilmesDaPagina(int idGenero, int pagina) {
+    private Streaming converterStreaming(JsonObject provedor) {
+        return new Streaming(
+                provedor.get("provider_id").getAsInt(),
+                provedor.get("provider_name").getAsString(),
+                montarUrlImagem(LOGO_STREAMING_BASE_URL, lerTextoOuNulo(provedor, "logo_path")));
+    }
+
+    private List<Filme> buscarFilmesDaPagina(int idGenero, String filtroStreamings, int pagina) {
         String url = API_BASE_URL + "/discover/movie?api_key=" + apiKey
                 + "&language=pt-BR"
                 + "&with_genres=" + idGenero
                 + "&sort_by=popularity.desc"
                 + "&vote_count.gte=100"
+                + filtroStreamings
                 + "&page=" + pagina;
 
         List<Filme> filmes = new ArrayList<>();
