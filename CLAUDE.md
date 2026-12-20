@@ -48,6 +48,8 @@ npm run format:check  # Prettier: só confere (usar no CI)
 
 Para rodar localmente, a API precisa de `src/main/resources/application-secrets.properties` com `tmdb.api.key=...` (não versionado; há um `.example`). No Render, a chave vem de variável de ambiente.
 
+Para gerar o `.jar` completo (página + API) na máquina: `npm run build` em `frontend/` e depois `.\mvnw.cmd package` na raiz; rodar com `java -jar target\escolha-meu-filme-0.0.1-SNAPSHOT.jar` e abrir `http://localhost:8081`. O Docker faz os dois passos sozinho (`docker build -t escolha-meu-filme .`, com o Docker Desktop aberto).
+
 Com o `spring-boot:run` rodando, o devtools reinicia a API sozinho quando as classes são recompiladas (`.\mvnw.cmd compile` ou `test` em outro terminal).
 
 O Matheus usa **Windows** (cmd/PowerShell). Evite comandos só de Unix nas instruções (`rm`, `cp`, `&&` encadeado em alguns terminais); ofereça a versão para Windows (`Copy-Item`, `Remove-Item`, `.\mvnw.cmd`).
@@ -69,7 +71,7 @@ src/main/java/projeto/filme/EscolhaMeuFilme/
 src/main/resources/
   application.properties            Porta (${PORT:8081}) e inclusão do profile "secrets"
   application-secrets.properties    API key (não versionado)
-  static/                           Frontend antigo (index.html, style.css, script.js); vira saída do build do React
+  static/                           Saída do build do React (gerada pelo npm run build, ignorada pelo Git)
 ```
 
 Frontend:
@@ -92,7 +94,6 @@ frontend/
 Arquivos commitados no frontend (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (cobre `node_modules` e `dist`), `src/main.tsx`, `src/index.css`, `src/App.tsx`, `src/types/` (`movie.ts`, `category.ts`, `asyncState.ts`, `highlight.ts`), `src/constants/` (`api.ts`, `messages.ts`, `rating.ts`, `styles.ts`, `genreIcons.ts`), `src/utils/` (`typeGuards.ts`, `text.ts`, `errors.ts`, `loadAsyncState.ts`, `starRating.ts`, `formatters.ts`, `categories.ts`, `getErrorMessage.ts`, `genreIcon.ts`, `random.ts`, `columns.ts`, `asyncState.ts`), `src/services/` (`responseValidators.ts`, `responseMappers.ts`, `movieApi.ts`), `src/hooks/` (`useAsyncResource.ts`, `useCategories.ts`, `useHighlights.ts`, `useMovieDraw.ts`), `src/components/` (`Logo`, `Button`, `GenreIcon`, `HomeScreen`, `CategorySentence`, `DrawPanel`, `PosterWall`, `PosterWallColumn`, `ErrorMessage`, `Tag`, `StarRating`, `MoviePoster`, e ainda `MovieCard`, removido no Passo 5f). Ainda não há `public/`.
 
 Novos nos Passos 5g e 5h: `src/hooks/` (`useIsOverflowing.ts`, `useStoredState.ts`, `useStreamingServices.ts`, `useModalDialog.ts`), `src/utils/` (`storage.ts`, `arrays.ts`, `streaming.ts`), `src/types/streaming.ts`, `src/constants/storage.ts`, `src/components/` (`ExpandableText`, `WhereToWatch`, `StreamingLogo`, `CastMemberItem`, `StreamingFilterButton`, `StreamingFilterSummary`, `StreamingDialog`, `StreamingToggle`). `src/hooks/useStreamingFilter.ts` e os componentes `StreamingFilterButton`/`StreamingFilterSummary` (no lugar de `StreamingFilter`) estão aguardando commit. O Passo 5f foi commitado (`useToggle`, `useFocusOnMount`, `useCenterSelectedItem`, `scrollBehavior`, `mediaQueries`, `MovieScreen`, `MovieBackdrop`, `MovieInfo`, `FlippingPoster`, `MovieCardFront`, `MovieCardBack`, `FlipHint`, `GenreTiles`, `GenreTile`); a lista acima ainda não inclui esses arquivos.
-
 
 ## Regras de qualidade (definidas pelo Matheus, obrigatórias)
 
@@ -205,6 +206,9 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 ## Decisões já tomadas (e por quê)
 
 - **Frontend em `frontend/`, no mesmo repositório:** um deploy só, e a API e a página continuam na mesma origem.
+- **Build do React servido pelo Spring (Passo 6):** `build.outDir` do Vite aponta para `src/main/resources/static/` (com `emptyOutDir: true`, porque a pasta fica fora de `frontend/`), que virou saída gerada e está no `.gitignore`. Os arquivos do front antigo saíram do Git (continuam na tag `v1-vanilla`).
+- **Etapa Node no `Dockerfile`, não `frontend-maven-plugin` (escolha do Matheus):** `node:24-alpine` roda `npm ci` e `npm run build`; a etapa Maven copia o `static/` gerado antes do `mvn package`. O Maven continua só Java e rápido.
+- **`.dockerignore`:** tira da imagem `application-secrets.properties` (antes, um `docker build` local copiava a chave para dentro da imagem), `target/`, `static/` e `node_modules/`.
 - **Mesma origem, sem CORS:** em desenvolvimento, o `server.proxy` do Vite repassa `/filmes` para `http://localhost:8081`; em produção, o Spring serve o build do React.
 - **Sem biblioteca de requisições:** são três chamadas; `fetch` em `services/` + hooks bastam. `AbortController` cancela requisições obsoletas.
 - **Validação da resposta da API no frontend:** o TypeScript não verifica dados que chegam pela rede. `fetchJson` devolve `unknown`; os type guards (`isMovieResponse`, `isCategoryResponse`) confirmam o formato, e só então os conversores (`toMovie`, `toCategories`) montam os tipos da interface. Formato inesperado vira `Error`, tratado como qualquer falha de rede.
@@ -258,10 +262,6 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
   - `/filmes/destaques` usa `trending/movie/week` (uma chamada) e devolve só título e pôster, num `record Destaque` (Java 17): a parede não precisa do resto.
   - `TmdbClient` reorganizado para cumprir as regras: `buscarFilmesDaPagina` (antes eram dois `for` aninhados com `if`), `converterFilme`, `buscarResultados`, `lerTextoOuNulo` (também corrige `release_date` nulo, que antes quebrava com `getAsString` em `JsonNull`), `montarUrlImagem` e constantes `API_BASE_URL`, `PAGINAS_POR_GENERO` e de tamanho de imagem.
 - **Protótipos de visual fora do projeto:** HTML estático na pasta temporária, capturado com o Edge headless (`puppeteer-core` instalado fora do projeto), para o Matheus comparar antes de qualquer código.
-
-## Decisões propostas (confirmar no passo correspondente)
-
-- **Build do React servido pelo Spring:** o `vite build` gera os arquivos em `src/main/resources/static/` (que passa a ser saída gerada e entra no `.gitignore`), e o `Dockerfile` ganha uma etapa Node que roda `npm ci` e `npm run build` antes do Maven. Alternativa: `frontend-maven-plugin`.
 
 ## Armadilhas conhecidas
 
@@ -322,13 +322,14 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
   - backend: `Streaming` com `id`, `GET /filmes/streamings`, parâmetro `streamings` no sorteio, 404 para gênero sem filmes;
   - frontend: `types/streaming.ts`, `HttpError`/`isNotFoundError`, erro guardado no `AsyncState`, `fetchStreamingServices` e `streamings` no sorteio, `useStreamingServices`, `useStoredState` + `utils/storage.ts`, `useModalDialog`, `useStreamingFilter`, `toggleItem`, `keepAvailableStreamingIds`, `findSelectedStreamingServices`, `buildStreamingSummary`, `StreamingFilterButton`, `StreamingFilterSummary`, `StreamingDialog`, `StreamingToggle`, `headerAction` nas duas telas.
 
+- **Passo 5h-ajuste:** linha do filtro junto dos botões (`StreamingFilterSummary`, `buildStreamingSummary`, `findSelectedStreamingServices`), botão do cabeçalho só a partir de `sm` (`StreamingFilterButton`), estado do filtro em `useStreamingFilter` e um único `StreamingDialog` no `App`; dica do "Surpreenda-me" removida.
+
 **Pronto, aguardando commit:**
 
-- **Passo 5h-ajuste:** linha do filtro junto dos botões (`StreamingFilterSummary`, `buildStreamingSummary`, `findSelectedStreamingServices`), botão do cabeçalho só a partir de `sm` (`StreamingFilterButton`), estado do filtro em `useStreamingFilter` e um único `StreamingDialog` no `App`; dica do "Surpreenda-me" removida.
+- **Passo 6:** `build.outDir` do Vite em `static/`, `static/` no `.gitignore`, arquivos antigos removidos, `Dockerfile` com etapa Node, `.dockerignore`.
 
 **Pendente (plano da reescrita):**
 
-- **Passo 6:** integração com o Spring: saída do build em `static/`, remoção dos arquivos antigos, `Dockerfile` com etapa Node, teste do `.jar` localmente.
 - **Passo 7:** acabamento: Prettier, `.editorconfig`, `.gitattributes`, revisão no navegador (responsivo, teclado, Lighthouse), favicon, README atualizado (sem emoji, stack nova, como rodar os dois lados, Java 17).
 - **Passo 8:** deploy no Render a partir da `main` e conferência em produção.
 
@@ -343,6 +344,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Passo 5f: lint e build passam; Edge headless em 1280×800, 1024×768 e 390×844 sem rolagem lateral; foco vai para o título do filme após o primeiro sorteio; pôster gira (rótulo "Ver capa" no verso); ladrilho sorteia e fica `aria-pressed`; `aria-live` anuncia o filme; erro 500 simulado mostra a mensagem e mantém o filme; sem backdrop, o pôster desfocado aparece; "Faroeste" (fim da lista) fica visível na fileira sem rolar a página; com movimento reduzido o pôster entra parado; sem erros no console.
 - Passo 5g: `.\mvnw.cmd test` passa; `/filmes/sortear` devolve `detalhes` (testado com drama, animação e comédia; filme sem streaming no Brasil vem com lista vazia). No navegador (1280×800 e 390×844): "Ler mais" aparece em sinopse longa e alterna `aria-expanded`; "Onde assistir" mostra logos e link; o verso cabe no card nos dois tamanhos (6 atores, direção e duração); sem erros no console.
 - Passo 5h: `.\mvnw.cmd test` passa; `/filmes/streamings` devolve os 10 serviços; "terror" com Disney+ e HBO Max sorteou filme disponível neles; "faroeste" só na Crunchyroll responde 404. No navegador: painel abre pelo teclado com foco dentro, Esc e clique no fundo fecham e o foco volta ao botão; escolha sobrevive ao recarregar (`[337,1899]`); a URL do sorteio leva `streamings=337,1899`; "Limpar seleção" zera; a mensagem de "nenhum filme" aparece e o filme anterior fica; primeira tela continua sem rolagem em 320×568 e 780×600; sem erros no console. Ajuste da linha do filtro: em 320×568 a linha aparece (sem o botão do cabeçalho), abre o painel, o foco volta para ela, e a tela não rola nem com 3 nomes; em 1280 os dois gatilhos aparecem nas duas telas.
+- Passo 6: `npm run build` grava em `static/` e o Git ignora; `.\mvnw.cmd package` passa e o `.jar` contém `static/index.html` e `assets/`; o `.jar` na porta 8082 serviu `/` (text/html), os assets e `/filmes/streamings`, e o teste completo do filtro passou contra ele sem erros no console. Lockfile tem os binários `linux-x64-musl` (rolldown, Tailwind, lightningcss, oxlint) para o `npm ci` no Alpine. **`docker build` ainda não testado** (Docker Desktop estava fechado).
 - No protótipo neon foram conferidos no navegador (Edge headless): teclado (Tab, Enter e Espaço no card), foco mantido no botão após o sorteio com `aria-disabled`, `prefers-reduced-motion` e ausência de rolagem lateral no celular. Repetir essas verificações nas telas novas.
 
 ## Git e commits
@@ -355,7 +357,6 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 ## Questões em aberto
 
-- Build do React: etapa Node no `Dockerfile` ou `frontend-maven-plugin`?
 - Agrupar variantes do mesmo streaming ("Netflix" e "Netflix Standard with Ads", "Amazon Channel")? O Matheus vai avaliar depois de ver.
 - "Surpreenda-me" com filtro pode cair num gênero sem filmes e mostrar a mensagem de "nenhum filme"; vale tentar outro gênero automaticamente?
 - Vale ajustar mais o backend (cache dos gêneros, dos destaques e da lista de streamings; 400 em vez de 500 para categoria inválida) ou fica para depois da reescrita?

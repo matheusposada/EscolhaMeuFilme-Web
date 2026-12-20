@@ -35,3 +35,6 @@ build/
 ### Configurações locais / segredos ###
 application-secrets.properties
 .env
+
+### Build do frontend (gerado pelo npm run build em frontend/) ###
+src/main/resources/static/
