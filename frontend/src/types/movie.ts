@@ -1,3 +1,5 @@
+import type { Category } from './category.ts'
+
 export interface MovieResponse {
   titulo: string
   dataLancamento: string | null
@@ -12,4 +14,9 @@ export interface Movie {
   rating: number
   overview: string | null
   posterUrl: string | null
+}
+
+export interface MovieDrawResult {
+  movie: Movie
+  category: Category
 }

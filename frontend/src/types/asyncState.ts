@@ -3,3 +3,5 @@ export type AsyncState<T> =
   | { status: 'loading' }
   | { status: 'success'; data: T }
   | { status: 'error' }
+
+export type AsyncStatus = AsyncState<unknown>['status']

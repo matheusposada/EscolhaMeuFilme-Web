@@ -1,0 +1,15 @@
+export const UI_TEXT = {
+  title: 'Escolha Meu Filme',
+  subtitle: 'Não sabe o que assistir? A gente escolhe por você.',
+  categoryLabel: 'Categoria',
+  loadingCategories: 'Carregando categorias...',
+  drawButton: 'Recomendar filme',
+  drawingButton: 'Recomendando...',
+  posterAlt: 'Pôster do filme',
+  unknownYear: 'Ano desconhecido',
+  missingOverview: 'Sinopse não disponível.',
+  ratingLabel: 'Nota',
+  ratingLabelConnector: 'de',
+  categoriesError: 'Não foi possível carregar as categorias. Verifique se o servidor está rodando.',
+  drawError: 'Não foi possível recomendar um filme. Tente novamente.',
+} as const
