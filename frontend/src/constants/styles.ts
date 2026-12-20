@@ -1,5 +1,8 @@
 export const FOCUS_RING_CLASSES = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
+export const CARD_FACE_CLASSES =
+  'absolute inset-0 overflow-hidden rounded-2xl shadow-2xl shadow-black/60 ring-1 ring-foreground/10 backface-hidden'
+
 export type ButtonVariant = 'primary' | 'outline'
 
 export const BUTTON_BASE_CLASSES =
