@@ -20,9 +20,9 @@ function CategorySentence({ categories, selectedCategory, isLoading, onChange }:
   }
 
   return (
-    <p className="font-display text-2xl leading-snug font-medium sm:text-3xl">
+    <p className="font-display text-xl leading-snug font-medium sm:text-3xl">
       <label htmlFor={selectId}>{UI_TEXT.sentencePrefix}</label>
-      <span className="mt-2 flex items-center gap-3 text-accent">
+      <span className="mt-1 flex items-center sm:mt-2 gap-3 text-accent">
         <GenreIcon categoryValue={selectedCategory?.value ?? ''} className="shrink-0 text-xl sm:text-2xl" />
         <span className="relative">
           <select

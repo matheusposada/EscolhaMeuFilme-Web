@@ -42,14 +42,14 @@ function DrawPanel({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-8">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5 sm:gap-8">
       <CategorySentence
         categories={categories}
         selectedCategory={selectedCategory}
         isLoading={isLoadingCategories}
         onChange={onCategoryChange}
       />
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-2 sm:gap-3">
         <Button
           type="submit"
           variant="primary"
@@ -68,7 +68,7 @@ function DrawPanel({
           onClick={handleSurprise}
         />
       </div>
-      <p className="-mt-4 text-sm text-muted">{UI_TEXT.surpriseHint}</p>
+      <p className="-mt-2 text-xs text-muted sm:-mt-4 sm:text-sm">{UI_TEXT.surpriseHint}</p>
     </form>
   )
 }

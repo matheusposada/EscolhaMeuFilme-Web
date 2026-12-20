@@ -42,7 +42,8 @@
 }
 
 @utility wall-tilt {
-  transform: translate(-50%, -50%) perspective(1400px) rotateX(16deg) rotateY(-14deg) rotateZ(-8deg);
+  transform-origin: 50% 0;
+  transform: translateX(-50%) perspective(1400px) rotateX(16deg) rotateY(-14deg) rotateZ(-8deg);
 }
 
 @utility bg-wall-fade-side {

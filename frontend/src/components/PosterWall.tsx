@@ -15,9 +15,9 @@ function PosterWall({ highlights }: PosterWallProps): ReactElement {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 h-[48svh] overflow-hidden lg:inset-y-0 lg:left-[35%] lg:h-auto"
+      className="pointer-events-none relative -mb-10 min-h-32 flex-1 overflow-hidden lg:absolute lg:inset-y-0 lg:right-0 lg:left-[35%] lg:mb-0"
     >
-      <div className="absolute top-1/2 left-1/2 grid w-[150%] grid-cols-5 gap-4 wall-tilt lg:w-[115%]">
+      <div className="absolute -top-40 left-1/2 grid w-[150%] grid-cols-5 gap-4 wall-tilt lg:w-[115%]">
         {columns.map((column, columnIndex) => (
           <PosterWallColumn key={columnIndex} highlights={column} isReversed={columnIndex % 2 === 1} />
         ))}

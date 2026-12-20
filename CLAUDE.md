@@ -221,6 +221,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - **Frase-seletor com `<select>` nativo estilizado** (`appearance-none`, `field-sizing-content` para a largura acompanhar o texto): mantém teclado, leitor de tela e a lista nativa do celular sem código extra. O `<label>` é o começo da frase.
 - **"Surpreenda-me" sorteia a categoria no navegador** (`pickRandomItem`) e atualiza o seletor, para a pessoa ver qual saiu; o backend não muda.
 - **Parede de pôsteres:** colunas com a lista duplicada e animação de `translateY(-50%)`, assim o laço recomeça sem emenda; inclinação 3D numa `@utility wall-tilt`; escurecimento em `bg-wall-fade-side` (computador) e `bg-wall-fade-bottom` (celular). Tudo `aria-hidden` e `pointer-events-none`.
+- **Primeira tela sem rolagem em nenhum tamanho** (conferido de 320×568 a 1920×1080): no celular e no tablet, a parede é um item `flex-1` acima do texto e ocupa só o espaço que sobra (mínimo `min-h-32`), em vez de uma altura fixa; o logo fica `absolute` por cima dela; fontes e espaçamentos são menores abaixo de `sm`.
 - **Ícone de gênero em componente (`GenreIcon`):** guardar `getGenreIcon(...)` numa variável e desenhar `<Icone />` dentro do render é apontado pelo oxlint (`react/static-components`): parece um componente criado a cada render. O `GenreIcon` usa `createElement`.
 - **Textos da interface em `constants/messages.ts` (`UI_TEXT`):** componentes não têm texto solto.
 - **Hooks com export nomeado**; componentes com `export default`.
@@ -251,6 +252,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - A Bricolage variável do Fontsource se chama `'Bricolage Grotesque Variable'`; com o nome sem "Variable", o texto cai na fonte genérica sem erro.
 - **Vite em modo dev pode guardar um arquivo vazio** se ele for lido no meio de uma gravação (aconteceu ao gravar vários arquivos de uma vez pelo terminal): o navegador mostra "does not provide an export named 'default'" num arquivo que está certo. Salvar o arquivo de novo (ou `touch`) resolve.
 - **Tailwind só gera classes escritas por inteiro** no código. Não monte nomes de classe por concatenação parcial.
+- **Parede em laço:** a grade fica ancorada no topo (`-top-40`, `transform-origin` no topo). Centralizada, a coluna sobe metade da altura e deixa buracos no fim da volta. Para conferir, pause as animações em 0%, 50% e 100% (`document.getAnimations()` com `currentTime`) e capture.
 - Em valores arbitrários com `calc()`, use `_` onde há espaço (`calc(100%_-_5vw)`).
 - Tailwind v4 renomeou `bg-gradient-to-*` para `bg-linear-to-*`, e os gradientes radiais são `bg-radial-*`.
 - Camadas decorativas com `position: absolute`/`fixed` precisam de `pointer-events-none` para não bloquear cliques.
@@ -303,7 +305,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Passo 4: `loadAsyncState` testado com a API real: sucesso, erro 500 e requisição cancelada.
 - Passo 5c: `.\mvnw.cmd test` passa (1 teste, contexto do Spring); `/filmes/destaques` devolveu 20 itens com pôster `w342`; `/filmes/sortear` devolveu `backdropUrl` `w1280`.
 - Passo 5d: lint e build passam; página conferida no Edge headless (cores, logo, etiqueta com ícone), fontes Bricolage e Inter carregadas, `/filmes/destaques` chega pelo proxy (20 itens); único erro no console é o `favicon.ico` 404.
-- Passo 5e: lint e build passam; Edge headless em 1280×800 e 390×844 sem rolagem lateral; Tab percorre seletor, "Sortear filme" e "Surpreenda-me"; Enter no "Surpreenda-me" sorteia categoria e filme e o foco fica no botão; com `prefers-reduced-motion` a parede para (`animation-name: none`); sem erros no console.
+- Passo 5e: lint e build passam; Edge headless em 1280×800 e 390×844 sem rolagem lateral; Tab percorre seletor, "Sortear filme" e "Surpreenda-me"; Enter no "Surpreenda-me" sorteia categoria e filme e o foco fica no botão; com `prefers-reduced-motion` a parede para (`animation-name: none`); sem erros no console. Sem rolagem em 320×568, 320×640, 360×640, 390×844, 780×600, 780×1024, 1024×600, 1280×720 e 1920×1080; parede coberta em 0%, 50% e 100% da animação.
 - No protótipo neon foram conferidos no navegador (Edge headless): teclado (Tab, Enter e Espaço no card), foco mantido no botão após o sorteio com `aria-disabled`, `prefers-reduced-motion` e ausência de rolagem lateral no celular. Repetir essas verificações nas telas novas.
 
 ## Git e commits
