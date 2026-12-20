@@ -138,12 +138,13 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 | ------ | ---------------------------------- | ----------------------------------------------------------------------------- |
 | GET    | `/filmes/categorias`               | Objeto `{ "nome do gênero em minúsculas": idDoGenero }` (ordem não garantida) |
 | GET    | `/filmes/streamings`               | Lista `[{ id, nome, logoUrl }]`: os 10 streamings principais no Brasil, na ordem de `STREAMINGS_PRINCIPAIS` |
-| GET    | `/filmes/sortear?categoria={nome}&streamings={id,id}` | `{ id, titulo, dataLancamento, nota, sinopse, posterUrl, backdropUrl, detalhes }`; `detalhes` = `{ duracaoMinutos, diretores[], elenco[{ nome, personagem, fotoUrl }], streamings[{ id, nome, logoUrl }], ondeAssistirUrl }` ou `null` |
+| GET    | `/filmes/sortear?categoria={nome}&streamings={id,id}&excluir={id,id}` | `{ id, titulo, dataLancamento, nota, sinopse, posterUrl, backdropUrl, detalhes }`; `detalhes` = `{ duracaoMinutos, diretores[], elenco[{ nome, personagem, fotoUrl }], streamings[{ id, nome, logoUrl }], ondeAssistirUrl }` ou `null` |
 | GET    | `/filmes/destaques`                | Lista `[{ titulo, posterUrl }]`: ~20 filmes em alta na semana (TMDB `trending/movie/week`), só os que têm pôster |
 
 - `dataLancamento`, `sinopse`, `posterUrl` e `backdropUrl` podem vir `null` ou vazios.
 - `detalhes` vem de uma chamada extra ao TMDB só para o filme sorteado (`/movie/{id}?append_to_response=credits,watch/providers`): 4 requisições por sorteio. Se ela falhar, o controller devolve o filme com `detalhes: null` em vez de erro. Elenco limitado a 6 (`TAMANHO_ELENCO`); streamings são só os de assinatura (`flatrate`) no Brasil (`PAIS_STREAMING`); filme sem streaming vem com lista vazia e `ondeAssistirUrl` nulo. O TMDB não traduz o personagem (vem em inglês) e lista variantes do mesmo serviço como itens separados ("Netflix" e "Netflix Standard with Ads", vários "Amazon Channel").
 - `streamings` é opcional (ids separados por vírgula): o `discover` recebe `watch_region=BR`, `with_watch_monetization_types=flatrate` e `with_watch_providers` com os ids unidos por `|` ("ou"), codificado como `%7C` porque `URI.create` recusa o caractere puro. Gênero sem filmes (com ou sem filtro) responde **404** (`ResponseStatusException`); o frontend mostra "Nenhum filme desse gênero nos seus streamings".
+- `excluir` é opcional: ids de filmes já sorteados (do mais antigo para o mais recente). O backend sorteia entre os que não estão na lista; se todos já saíram, sorteia entre todos menos o último da lista (o que está na tela), para nunca repetir em seguida.
 - Tamanhos de imagem (constantes no `TmdbClient`): pôster do sorteio `w500`, pôster da parede `w342` (menor, porque são muitos e aparecem escurecidos), backdrop `w1280`, foto de ator `w185`, logo de streaming `w92`.
 - Categoria inválida gera `RuntimeException` no backend, ou seja, HTTP 500 sem corpo útil; categoria sem filmes gera 404. O frontend mostra uma mensagem genérica; não tente ler texto de erro do corpo.
 - Os nomes das categorias vêm em minúsculas e com acento/espaço ("ficção científica"); o frontend ordena e capitaliza só para exibir, e envia o valor original.
@@ -243,6 +244,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
   - **`keepAvailableStreamingIds`:** ids salvos que saíram da lista são ignorados, para não haver filtro invisível.
   - **Erro com tipo:** `fetchJson` lança `HttpError` (com `status`), o estado `error` de `AsyncState` guarda o erro, e `getErrorMessage` usa `isNotFoundError` para trocar a mensagem genérica pela de "nenhum filme".
   - Ids dos streamings no Java como constantes nomeadas (`NETFLIX = 8`...), não como comentários.
+- **Sem repetir filme (pedido do Matheus: "O Rei Leão" saiu 3 vezes em 10):** o conjunto de animação tem 60 filmes distintos, então foi acaso; com sorteio puro, em 10 sorteios a chance de algum repetir passa de 50%. O navegador lembra os ids sorteados (`useMovieDraw`, numa `ref` porque não é desenhada; `appendRecent` move o id repetido para o fim e guarda no máximo `MAX_REMEMBERED_MOVIES` = 100) e manda em `excluir`; o backend continua sem estado. A memória dura enquanto a página estiver aberta (recarregar zera); lembrar entre visitas seria trocar a `ref` por `useStoredState`.
 - **Diretores em lista:** filmes de animação costumam ter dois ("Enrolados").
 - **`Filme.toString()` removido:** sobra do app de terminal, sem uso e com emoji.
 - **Uma mensagem de erro por vez** (`getErrorMessage`): erro nas categorias tem prioridade.
@@ -324,9 +326,11 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 - **Passo 5h-ajuste:** linha do filtro junto dos botões (`StreamingFilterSummary`, `buildStreamingSummary`, `findSelectedStreamingServices`), botão do cabeçalho só a partir de `sm` (`StreamingFilterButton`), estado do filtro em `useStreamingFilter` e um único `StreamingDialog` no `App`; dica do "Surpreenda-me" removida.
 
-**Pronto, aguardando commit:**
-
 - **Passo 6:** `build.outDir` do Vite em `static/`, `static/` no `.gitignore`, arquivos antigos removidos, `Dockerfile` com etapa Node, `.dockerignore`.
+
+**Pronto, aguardando commit (sugestão: dois commits):**
+
+- **Passo 6b (sem repetir filme):** backend com parâmetro `excluir` (`removerJaVistos`, `removerUltimoVisto`, `Random` como campo); frontend com `id` no `Movie`, `RandomMovieQuery`, `setIdListParam`, `EXCLUDED_MOVIES_QUERY_PARAM`, `ID_LIST_SEPARATOR` (antes `STREAMINGS_QUERY_SEPARATOR`), `appendRecent` e memória no `useMovieDraw`.
 
 **Pendente (plano da reescrita):**
 
@@ -345,6 +349,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Passo 5g: `.\mvnw.cmd test` passa; `/filmes/sortear` devolve `detalhes` (testado com drama, animação e comédia; filme sem streaming no Brasil vem com lista vazia). No navegador (1280×800 e 390×844): "Ler mais" aparece em sinopse longa e alterna `aria-expanded`; "Onde assistir" mostra logos e link; o verso cabe no card nos dois tamanhos (6 atores, direção e duração); sem erros no console.
 - Passo 5h: `.\mvnw.cmd test` passa; `/filmes/streamings` devolve os 10 serviços; "terror" com Disney+ e HBO Max sorteou filme disponível neles; "faroeste" só na Crunchyroll responde 404. No navegador: painel abre pelo teclado com foco dentro, Esc e clique no fundo fecham e o foco volta ao botão; escolha sobrevive ao recarregar (`[337,1899]`); a URL do sorteio leva `streamings=337,1899`; "Limpar seleção" zera; a mensagem de "nenhum filme" aparece e o filme anterior fica; primeira tela continua sem rolagem em 320×568 e 780×600; sem erros no console. Ajuste da linha do filtro: em 320×568 a linha aparece (sem o botão do cabeçalho), abre o painel, o foco volta para ela, e a tela não rola nem com 3 nomes; em 1280 os dois gatilhos aparecem nas duas telas.
 - Passo 6: `npm run build` grava em `static/` e o Git ignora; `.\mvnw.cmd package` passa e o `.jar` contém `static/index.html` e `assets/`; o `.jar` na porta 8082 serviu `/` (text/html), os assets e `/filmes/streamings`, e o teste completo do filtro passou contra ele sem erros no console. Lockfile tem os binários `linux-x64-musl` (rolldown, Tailwind, lightningcss, oxlint) para o `npm ci` no Alpine. **`docker build` ainda não testado** (Docker Desktop estava fechado).
+- Passo 6b: `.\mvnw.cmd test` passa; com "documentário" no Claro video (4 filmes), os 4 primeiros sorteios saíram diferentes e, depois de esgotar, 6 sorteios seguidos sem repetir o anterior; no navegador, 12 "Sortear outro" em animação deram 12 filmes distintos, com `excluir` crescendo de 0 a 11. Nos testes automáticos, o `StreamingDialog` fica sempre na página e também tem `aria-pressed`: não use `[aria-pressed]` para saber se a tela do filme apareceu.
 - No protótipo neon foram conferidos no navegador (Edge headless): teclado (Tab, Enter e Espaço no card), foco mantido no botão após o sorteio com `aria-disabled`, `prefers-reduced-motion` e ausência de rolagem lateral no celular. Repetir essas verificações nas telas novas.
 
 ## Git e commits

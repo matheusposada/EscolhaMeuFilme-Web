@@ -16,6 +16,7 @@ export interface MovieDetailsResponse {
 }
 
 export interface MovieResponse {
+  id: number
   titulo: string
   dataLancamento: string | null
   nota: number
@@ -40,6 +41,7 @@ export interface MovieDetails {
 }
 
 export interface Movie {
+  id: number
   title: string
   releaseDate: string | null
   rating: number
@@ -47,6 +49,12 @@ export interface Movie {
   posterUrl: string | null
   backdropUrl: string | null
   details: MovieDetails | null
+}
+
+export interface RandomMovieQuery {
+  category: string
+  streamingIds: number[]
+  excludedMovieIds: number[]
 }
 
 export interface MovieDrawResult {

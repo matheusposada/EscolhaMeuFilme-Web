@@ -39,6 +39,7 @@ function isNullableMovieDetailsResponse(value: unknown): value is MovieDetailsRe
 export function isMovieResponse(value: unknown): value is MovieResponse {
   return (
     isRecord(value) &&
+    isFiniteNumber(value.id) &&
     typeof value.titulo === 'string' &&
     isNullableString(value.dataLancamento) &&
     isFiniteNumber(value.nota) &&

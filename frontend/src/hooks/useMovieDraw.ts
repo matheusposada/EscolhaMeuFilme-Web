@@ -3,7 +3,11 @@ import { fetchRandomMovie } from '../services/movieApi.ts'
 import type { AsyncState } from '../types/asyncState.ts'
 import type { Category } from '../types/category.ts'
 import type { MovieDrawResult } from '../types/movie.ts'
+import { appendRecent } from '../utils/arrays.ts'
 import { loadAsyncState } from '../utils/loadAsyncState.ts'
+
+// Limite da memória de filmes já sorteados: mantém a URL curta e, mesmo assim, cobre os ~60 filmes de um gênero.
+const MAX_REMEMBERED_MOVIES = 100
 
 interface MovieDraw {
   state: AsyncState<MovieDrawResult>
@@ -14,9 +18,10 @@ interface MovieDraw {
 async function fetchMovieDrawResult(
   category: Category,
   streamingIds: number[],
+  excludedMovieIds: number[],
   signal: AbortSignal,
 ): Promise<MovieDrawResult> {
-  const movie = await fetchRandomMovie(category.value, streamingIds, signal)
+  const movie = await fetchRandomMovie({ category: category.value, streamingIds, excludedMovieIds }, signal)
   return { movie, category }
 }
 
@@ -24,6 +29,8 @@ export function useMovieDraw(): MovieDraw {
   const [state, setState] = useState<AsyncState<MovieDrawResult>>({ status: 'idle' })
   const [latestResult, setLatestResult] = useState<MovieDrawResult | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
+  // Ref, não estado: a lista só é enviada ao servidor, nunca desenhada.
+  const seenMovieIdsRef = useRef<number[]>([])
 
   useEffect(() => {
     return (): void => controllerRef.current?.abort()
@@ -34,6 +41,7 @@ export function useMovieDraw(): MovieDraw {
     setState(nextState)
     if (nextState.status === 'success') {
       setLatestResult(nextState.data)
+      seenMovieIdsRef.current = appendRecent(seenMovieIdsRef.current, nextState.data.movie.id, MAX_REMEMBERED_MOVIES)
     }
   }
 
@@ -44,7 +52,7 @@ export function useMovieDraw(): MovieDraw {
     controllerRef.current = controller
 
     setState({ status: 'loading' })
-    void loadAsyncState(() => fetchMovieDrawResult(category, streamingIds, controller.signal), handleStateChange)
+    void loadAsyncState(() => fetchMovieDrawResult(category, streamingIds, seenMovieIdsRef.current, controller.signal), handleStateChange)
   }
 
   return { state, latestResult, drawMovie }

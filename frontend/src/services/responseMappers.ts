@@ -41,6 +41,7 @@ function toMovieDetails(response: MovieDetailsResponse): MovieDetails {
 
 export function toMovie(response: MovieResponse): Movie {
   return {
+    id: response.id,
     title: response.titulo,
     releaseDate: toNullIfBlank(response.dataLancamento),
     rating: response.nota,

@@ -7,4 +7,5 @@ export const API_ENDPOINTS = {
 
 export const CATEGORY_QUERY_PARAM = 'categoria'
 export const STREAMINGS_QUERY_PARAM = 'streamings'
-export const STREAMINGS_QUERY_SEPARATOR = ','
+export const EXCLUDED_MOVIES_QUERY_PARAM = 'excluir'
+export const ID_LIST_SEPARATOR = ','

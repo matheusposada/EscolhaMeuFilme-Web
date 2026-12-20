@@ -1,12 +1,13 @@
 import {
   API_ENDPOINTS,
   CATEGORY_QUERY_PARAM,
+  EXCLUDED_MOVIES_QUERY_PARAM,
+  ID_LIST_SEPARATOR,
   STREAMINGS_QUERY_PARAM,
-  STREAMINGS_QUERY_SEPARATOR,
 } from '../constants/api.ts'
 import type { Category } from '../types/category.ts'
 import type { Highlight } from '../types/highlight.ts'
-import type { Movie } from '../types/movie.ts'
+import type { Movie, RandomMovieQuery } from '../types/movie.ts'
 import type { StreamingService } from '../types/streaming.ts'
 import { HttpError } from '../utils/errors.ts'
 import { toCategories, toHighlights, toMovie, toStreamingServices } from './responseMappers.ts'
@@ -28,11 +29,16 @@ async function fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
   return body
 }
 
-function buildRandomMovieUrl(category: string, streamingIds: number[]): string {
-  const query = new URLSearchParams({ [CATEGORY_QUERY_PARAM]: category })
-  if (streamingIds.length > 0) {
-    query.set(STREAMINGS_QUERY_PARAM, streamingIds.join(STREAMINGS_QUERY_SEPARATOR))
+function setIdListParam(params: URLSearchParams, name: string, ids: number[]): void {
+  if (ids.length > 0) {
+    params.set(name, ids.join(ID_LIST_SEPARATOR))
   }
+}
+
+function buildRandomMovieUrl({ category, streamingIds, excludedMovieIds }: RandomMovieQuery): string {
+  const query = new URLSearchParams({ [CATEGORY_QUERY_PARAM]: category })
+  setIdListParam(query, STREAMINGS_QUERY_PARAM, streamingIds)
+  setIdListParam(query, EXCLUDED_MOVIES_QUERY_PARAM, excludedMovieIds)
   return `${API_ENDPOINTS.randomMovie}?${query.toString()}`
 }
 
@@ -46,12 +52,8 @@ export async function fetchCategories(signal: AbortSignal): Promise<Category[]> 
   return toCategories(body)
 }
 
-export async function fetchRandomMovie(
-  category: string,
-  streamingIds: number[],
-  signal: AbortSignal,
-): Promise<Movie> {
-  const body = await fetchJson(buildRandomMovieUrl(category, streamingIds), signal)
+export async function fetchRandomMovie(query: RandomMovieQuery, signal: AbortSignal): Promise<Movie> {
+  const body = await fetchJson(buildRandomMovieUrl(query), signal)
 
   if (!isMovieResponse(body)) {
     throw new Error('O filme sorteado veio em um formato inesperado.')
