@@ -12,7 +12,7 @@ function StarRating({ tmdbRating }: StarRatingProps): ReactElement {
   const formattedRating = formatRating(starRating)
 
   return (
-    <p className="mb-4 flex items-center gap-1">
+    <p className="flex items-center gap-1">
       <span aria-hidden="true" className="flex items-center gap-1 text-accent">
         {getStarKinds(starRating).map((starKind, starIndex) => {
           const StarIcon = STAR_ICONS[starKind]

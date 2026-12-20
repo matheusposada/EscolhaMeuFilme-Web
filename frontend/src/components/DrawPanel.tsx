@@ -28,17 +28,7 @@ function DrawPanel({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
-    if (isDrawing) {
-      return
-    }
     onDraw()
-  }
-
-  function handleSurprise(): void {
-    if (isDrawing) {
-      return
-    }
-    onSurprise()
   }
 
   return (
@@ -65,7 +55,7 @@ function DrawPanel({
           label={UI_TEXT.surpriseButton}
           isBusy={isDrawing}
           isDisabled={!hasCategories}
-          onClick={handleSurprise}
+          onClick={onSurprise}
         />
       </div>
       <p className="-mt-2 text-xs text-muted sm:-mt-4 sm:text-sm">{UI_TEXT.surpriseHint}</p>

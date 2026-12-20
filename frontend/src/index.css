@@ -17,7 +17,7 @@
   --color-danger: #ff9b85;
 
   --animate-card-in: card-in 0.4s ease-out both;
-  --animate-panel-in: panel-in 0.5s ease-out 0.35s both;
+  --animate-fade-in: fade-in 0.6s ease-out both;
   --animate-wall-up: wall-scroll 70s linear infinite;
   --animate-wall-down: wall-scroll 70s linear infinite reverse;
 
@@ -34,9 +34,9 @@
     }
   }
 
-  @keyframes panel-in {
+  @keyframes fade-in {
     from {
-      transform: translateY(100%);
+      opacity: 0;
     }
   }
 }
@@ -59,6 +59,19 @@
     linear-gradient(to bottom, var(--color-background) 0%, transparent 28%),
     linear-gradient(to top, var(--color-background) 5%, color-mix(in srgb, var(--color-background) 55%, transparent) 55%, color-mix(in srgb, var(--color-background) 35%, transparent) 100%),
     radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--color-accent) 20%, transparent), transparent 70%);
+}
+
+@utility bg-backdrop-fade-side {
+  background:
+    linear-gradient(to right, var(--color-background) 0, color-mix(in srgb, var(--color-background) 85%, transparent) 40rem, transparent 85%),
+    linear-gradient(to top, var(--color-background) 0, color-mix(in srgb, var(--color-background) 85%, transparent) 12rem, transparent 50%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-background) 60%, transparent) 0, transparent 8rem);
+}
+
+@utility bg-backdrop-fade-bottom {
+  background:
+    linear-gradient(to top, var(--color-background) 0, transparent 70%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-background) 60%, transparent) 0, transparent 30%);
 }
 
 @layer base {

@@ -86,11 +86,10 @@ frontend/
   public/         Arquivos servidos na raiz (favicon)
 ```
 
-Arquivos commitados no frontend (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (cobre `node_modules` e `dist`), `src/main.tsx`, `src/index.css`, `src/App.tsx`, `src/types/` (`movie.ts`, `category.ts`, `asyncState.ts`, `highlight.ts`), `src/constants/` (`api.ts`, `messages.ts`, `rating.ts`, `styles.ts`, `genreIcons.ts`), `src/utils/` (`typeGuards.ts`, `text.ts`, `errors.ts`, `loadAsyncState.ts`, `starRating.ts`, `formatters.ts`, `categories.ts`, `getErrorMessage.ts`, `genreIcon.ts`), `src/services/` (`responseValidators.ts`, `responseMappers.ts`, `movieApi.ts`), `src/hooks/` (`useAsyncResource.ts`, `useCategories.ts`, `useHighlights.ts`, `useMovieDraw.ts`), `src/components/` (`Logo`, `ErrorMessage`, `Tag`, `StarRating`, `MoviePoster`, `MovieCard`, e ainda `Background`, `Header`, `CategorySelect`, `DrawButton`, `DrawForm`, removidos no Passo 5e). Ainda não há `public/`.
+Arquivos commitados no frontend (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (cobre `node_modules` e `dist`), `src/main.tsx`, `src/index.css`, `src/App.tsx`, `src/types/` (`movie.ts`, `category.ts`, `asyncState.ts`, `highlight.ts`), `src/constants/` (`api.ts`, `messages.ts`, `rating.ts`, `styles.ts`, `genreIcons.ts`), `src/utils/` (`typeGuards.ts`, `text.ts`, `errors.ts`, `loadAsyncState.ts`, `starRating.ts`, `formatters.ts`, `categories.ts`, `getErrorMessage.ts`, `genreIcon.ts`, `random.ts`, `columns.ts`, `asyncState.ts`), `src/services/` (`responseValidators.ts`, `responseMappers.ts`, `movieApi.ts`), `src/hooks/` (`useAsyncResource.ts`, `useCategories.ts`, `useHighlights.ts`, `useMovieDraw.ts`), `src/components/` (`Logo`, `Button`, `GenreIcon`, `HomeScreen`, `CategorySentence`, `DrawPanel`, `PosterWall`, `PosterWallColumn`, `ErrorMessage`, `Tag`, `StarRating`, `MoviePoster`, e ainda `MovieCard`, removido no Passo 5f). Ainda não há `public/`.
 
-Novos no Passo 5e (aguardando commit): `src/utils/` (`random.ts`, `columns.ts`, `asyncState.ts`), `src/components/` (`Button`, `GenreIcon`, `CategorySentence`, `DrawPanel`, `PosterWall`, `PosterWallColumn`, `HomeScreen`).
+Novos no Passo 5f (aguardando commit): `src/constants/mediaQueries.ts`, `src/utils/scrollBehavior.ts`, `src/hooks/` (`useToggle.ts`, `useFocusOnMount.ts`, `useCenterSelectedItem.ts`), `src/components/` (`MovieScreen`, `MovieBackdrop`, `MovieInfo`, `FlippingPoster`, `MovieCardFront`, `MovieCardBack`, `FlipHint`, `GenreTiles`, `GenreTile`).
 
-O protótipo neon foi descartado (`git checkout`). As peças do card que gira (`useToggle`, `FlipHint`, `MovieCardFront`, `MovieCardBack` e as versões neon de `MovieCard`/`MoviePoster`) foram guardadas **fora do projeto**, na pasta temporária da sessão (`scratchpad/reuso-5f`), para o Passo 5f; se essa pasta tiver sumido, refaça a partir da especificação em "Tela do filme sorteado".
 
 ## Regras de qualidade (definidas pelo Matheus, obrigatórias)
 
@@ -182,7 +181,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 - Fundo: o **backdrop** do filme (`backdropUrl`) em tela cheia, escurecido por degradês (esquerda e base) para o texto ler bem. Sem backdrop, usar o pôster desfocado.
 - À esquerda: etiqueta "Sorteado em {categoria}" com o ícone do gênero, título grande (Bricolage), ano + estrelas + nota `4,3/5`, sinopse (`line-clamp`), botões "Sortear outro" (principal) e um secundário.
-- À direita: o **pôster que gira** (levemente inclinado): frente com a capa, verso com os detalhes; reaproveita o giro 3D já feito (`useToggle`, faces com `backface-hidden`, botão transparente com rótulo `sr-only`, `motion-reduce:transition-none`).
+- À direita: o **pôster que gira** (levemente inclinado): frente com a capa, verso com os detalhes; reaproveita o giro 3D feito no protótipo neon (`useToggle`, faces com `backface-hidden`, botão transparente com rótulo `sr-only`, `motion-reduce:transition-none`).
 - Embaixo: **ladrilhos de gênero** ("Que tal outro gênero?"): quadrados com ícone + nome, rolagem horizontal; o selecionado fica em `accent`. Escolhidos no lugar de pílulas (o Matheus achou pílulas batidas; a alternativa "ingressos" foi descartada).
 - O mapa gênero → ícone está em `constants/genreIcons.ts` (`GENRE_ICONS: Partial<Record<string, IconType>>`, chaves iguais aos 19 nomes que a API devolve, em minúsculas e com acento) e é lido por `getGenreIcon` (`utils/genreIcon.ts`), que cai em `DEFAULT_GENRE_ICON` (`FaFilm`) para gênero novo. O `Partial` faz o TypeScript exigir esse tratamento do "não encontrado".
 
@@ -217,6 +216,14 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - **`useMovieDraw` devolve `MovieDrawResult { movie, category }`:** a etiqueta mostra a categoria do filme sorteado, não a selecionada agora.
 - **Categoria selecionada derivada, sem efeito:** `findSelectedCategory` devolve a escolhida ou a primeira da lista.
 - **Enter dentro de um `select` não envia formulário** (envio implícito só vale para campos de texto); conferido no navegador.
+- **Duas telas, escolhidas pelo `App`:** sem filme sorteado, `HomeScreen`; depois do primeiro sorteio, `MovieScreen`. Não há roteador: é só um `latestResult ? ... : ...`.
+- **`useMovieDraw` guarda o último filme à parte (`latestResult`) e devolve o `status` separado:** durante um novo sorteio, ou depois de um erro, a tela continua mostrando o filme anterior (testado com erro 500 simulado).
+- **Foco no título ao trocar de tela** (`useFocusOnMount`): a primeira tela some junto com o botão focado; sem isso o foco cairia no `body`. Nos sorteios seguintes o foco fica no botão, e uma região `aria-live` anuncia o filme novo.
+- **`key` pelo filme no bloco do destaque:** cada filme novo remonta informação e pôster; a animação de entrada repete e o pôster volta para a frente.
+- **Ladrilhos sorteiam direto ao clicar** e mostram a categoria selecionada (`aria-pressed`); clicar durante um sorteio cancela o anterior. "Sortear outro" e "Surpreenda-me" são ignorados enquanto há sorteio em andamento (guarda no `App`, num lugar só).
+- **`useCenterSelectedItem`:** centraliza o ladrilho selecionado com `scrollTo` no contêiner; `scrollIntoView` também rolaria a página na vertical. Rolagem suave só sem `prefers-reduced-motion` (`getScrollBehavior`).
+- **Fundo do sorteio:** backdrop com `brightness-70` e degradês (`bg-backdrop-fade-side` no computador, `bg-backdrop-fade-bottom` no celular). Pior caso medido (imagem branca): o texto fica sobre pelo menos 85% de `background`, `muted` a 7,2:1; o limite seguro é 70% (5,0:1). No celular o backdrop ocupa só o topo (`45svh`) e o texto começa abaixo dele. Sem backdrop, usa o pôster desfocado (`overflow-hidden`, senão o desfoque vaza uma borda dura).
+- **Verso do pôster:** título, data completa (`formatReleaseDate`, com `timeZone: 'UTC'`), estrelas e sinopse mais longa que a da esquerda (`line-clamp` cresce com a tela).
 - **Uma mensagem de erro por vez** (`getErrorMessage`): erro nas categorias tem prioridade.
 - **Frase-seletor com `<select>` nativo estilizado** (`appearance-none`, `field-sizing-content` para a largura acompanhar o texto): mantém teclado, leitor de tela e a lista nativa do celular sem código extra. O `<label>` é o começo da frase.
 - **"Surpreenda-me" sorteia a categoria no navegador** (`pickRandomItem`) e atualiza o seletor, para a pessoa ver qual saiu; o backend não muda.
@@ -286,14 +293,16 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - **Passo 5d-1 (dados):** `backdropUrl` em `MovieResponse`/`Movie`, validador e conversor; tipos, validação, conversão e `fetchHighlights` dos destaques; `useAsyncResource` (com `useCategories` reescrito em cima dele) e `useHighlights`; `GENRE_ICONS` e `getGenreIcon`. `useHighlights` só passa a ser usado no Passo 5e.
 - **Passo 5d-2 (visual):** paleta âmbar com contraste medido, Bricolage Grotesque no lugar da Poppins, `Logo`, `Header` com o título novo, botão de sortear com `accent-ink` e `aria-disabled` no carregamento, etiqueta com ícone do gênero, erro e estrelas nas cores novas.
 
-**Pronto, aguardando commit (sugestão: dois commits):**
-
 - **Passo 5e-1 (base):** `Button` (variantes `primary`/`outline` em `BUTTON_VARIANT_CLASSES`, arredondado, `aria-disabled` quando ocupado), `GenreIcon`, `pickRandomItem`, `splitIntoColumns`, `getDataOrDefault`.
 - **Passo 5e-2 (primeira tela):** `HomeScreen` com frase-seletor (`CategorySentence`), `DrawPanel` com "Sortear filme" e "Surpreenda-me", `PosterWall` lateral (faixa no celular) com colunas em sentidos alternados; `Header`, `DrawForm`, `DrawButton`, `CategorySelect`, `Background` e `bg-glow` removidos. O card antigo aparece abaixo da tela até o Passo 5f.
 
+**Pronto, aguardando commit (sugestão: dois commits):**
+
+- **Passo 5f-1 (base):** `useToggle`, `useFocusOnMount`, `useCenterSelectedItem`, `getScrollBehavior` e `REDUCED_MOTION_QUERY`, `formatReleaseDate`, textos novos e `CARD_FACE_CLASSES`.
+- **Passo 5f-2 (tela do sorteio):** `useMovieDraw` com `latestResult`, `fade-in` e degradês do backdrop, `MovieScreen` (backdrop, informações, pôster que gira, ladrilhos), primeira e segunda tela trocadas pelo `App`, `MovieCard` antigo e a animação `panel-in` removidos, guarda de "sorteando" movida do `DrawPanel` para o `App`.
+
 **Pendente (plano da reescrita):**
 
-- **Passo 5f (tela do sorteio):** destaque em tela cheia com backdrop, pôster que gira, ladrilhos de gênero, estados de carregamento e erro.
 - **Passo 6:** integração com o Spring: saída do build em `static/`, remoção dos arquivos antigos, `Dockerfile` com etapa Node, teste do `.jar` localmente.
 - **Passo 7:** acabamento: Prettier, `.editorconfig`, `.gitattributes`, revisão no navegador (responsivo, teclado, Lighthouse), favicon, README atualizado (sem emoji, stack nova, como rodar os dois lados, Java 17).
 - **Passo 8:** deploy no Render a partir da `main` e conferência em produção.
@@ -306,6 +315,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Passo 5c: `.\mvnw.cmd test` passa (1 teste, contexto do Spring); `/filmes/destaques` devolveu 20 itens com pôster `w342`; `/filmes/sortear` devolveu `backdropUrl` `w1280`.
 - Passo 5d: lint e build passam; página conferida no Edge headless (cores, logo, etiqueta com ícone), fontes Bricolage e Inter carregadas, `/filmes/destaques` chega pelo proxy (20 itens); único erro no console é o `favicon.ico` 404.
 - Passo 5e: lint e build passam; Edge headless em 1280×800 e 390×844 sem rolagem lateral; Tab percorre seletor, "Sortear filme" e "Surpreenda-me"; Enter no "Surpreenda-me" sorteia categoria e filme e o foco fica no botão; com `prefers-reduced-motion` a parede para (`animation-name: none`); sem erros no console. Sem rolagem em 320×568, 320×640, 360×640, 390×844, 780×600, 780×1024, 1024×600, 1280×720 e 1920×1080; parede coberta em 0%, 50% e 100% da animação.
+- Passo 5f: lint e build passam; Edge headless em 1280×800, 1024×768 e 390×844 sem rolagem lateral; foco vai para o título do filme após o primeiro sorteio; pôster gira (rótulo "Ver capa" no verso); ladrilho sorteia e fica `aria-pressed`; `aria-live` anuncia o filme; erro 500 simulado mostra a mensagem e mantém o filme; sem backdrop, o pôster desfocado aparece; "Faroeste" (fim da lista) fica visível na fileira sem rolar a página; com movimento reduzido o pôster entra parado; sem erros no console.
 - No protótipo neon foram conferidos no navegador (Edge headless): teclado (Tab, Enter e Espaço no card), foco mantido no botão após o sorteio com `aria-disabled`, `prefers-reduced-motion` e ausência de rolagem lateral no celular. Repetir essas verificações nas telas novas.
 
 ## Git e commits
