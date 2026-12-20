@@ -19,7 +19,10 @@ function GenreTiles({ categories, selectedCategory, onSelect }: GenreTilesProps)
       <h2 id={titleId} className="mb-3 px-5 font-display text-lg font-bold sm:px-12">
         {UI_TEXT.otherGenresTitle}
       </h2>
-      <ul ref={listRef} className="relative flex snap-x gap-3 overflow-x-auto scroll-px-5 px-5 py-1 sm:scroll-px-12 sm:px-12">
+      <ul
+        ref={listRef}
+        className="relative flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 py-1 sm:scroll-px-12 sm:px-12"
+      >
         {categories.map((category) => (
           <li key={category.value} className="shrink-0 snap-start">
             <GenreTile

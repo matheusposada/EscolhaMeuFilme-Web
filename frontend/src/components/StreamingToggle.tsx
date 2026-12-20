@@ -28,7 +28,10 @@ function StreamingToggle({ service, isSelected, onToggle }: StreamingToggleProps
       {service.logoUrl && <img src={service.logoUrl} alt="" className="size-9 shrink-0 rounded-lg object-cover" />}
       <span className="min-w-0 flex-1 leading-tight break-words">{service.name}</span>
       {isSelected && (
-        <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-accent text-accent-ink ring-2 ring-surface">
+        <span
+          aria-hidden="true"
+          className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-accent text-accent-ink ring-2 ring-surface"
+        >
           <FaCheck className="text-[10px]" />
         </span>
       )}

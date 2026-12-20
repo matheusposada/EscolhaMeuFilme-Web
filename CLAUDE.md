@@ -28,7 +28,7 @@ O Matheus está construindo o projeto **passo a passo, para aprender**. Ele faz 
 
 **Backend:** Java 17 (`java.version` no `pom.xml` e imagens do `Dockerfile`; o README diz "Java 25", corrigir no passo do README), Spring Boot 4 (`spring-boot-starter-webmvc`, com `spring-boot-devtools` em desenvolvimento), Maven (wrapper `mvnw`), Gson para ler o JSON do TMDB.
 
-**Frontend (em `frontend/`):** Vite 8, React 19, TypeScript 7 (`"strict": true` explícito nos dois `tsconfig`), oxlint, Tailwind CSS v4 (plugin `@tailwindcss/vite`), `react-icons`, fontes com Fontsource.
+**Frontend (em `frontend/`):** Vite 8, React 19, TypeScript 7 (`"strict": true` explícito nos dois `tsconfig`), oxlint, Prettier (com `prettier-plugin-tailwindcss`), Tailwind CSS v4 (plugin `@tailwindcss/vite`), `react-icons`, fontes com Fontsource.
 
 - Sem roteador, sem biblioteca de estado, sem biblioteca de requisições, sem biblioteca de animação: é uma página única com três chamadas à API.
 
@@ -42,7 +42,7 @@ npm install
 npm run dev           # servidor de desenvolvimento (Vite), repassa /filmes para a API
 npm run lint          # oxlint
 npm run build         # tsc + vite build; precisa passar antes de cada commit
-npm run format        # Prettier: formata o projeto (a partir do Passo 7)
+npm run format        # Prettier: formata o projeto
 npm run format:check  # Prettier: só confere (usar no CI)
 ```
 
@@ -283,7 +283,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Tailwind v4 renomeou `bg-gradient-to-*` para `bg-linear-to-*`, e os gradientes radiais são `bg-radial-*`.
 - Camadas decorativas com `position: absolute`/`fixed` precisam de `pointer-events-none` para não bloquear cliques.
 - O `prettier-plugin-tailwindcss` só ordena classes escritas em `className`; strings em constantes não são ordenadas.
-- O Git do Matheus usa `core.autocrlf=true` e os arquivos Java estão em CRLF no disco; o Git avisa "LF will be replaced by CRLF" ao gravar arquivos novos com LF, o que é inofensivo. O `.gitattributes` atual só cobre `mvnw` e `*.cmd`; ao configurar o Prettier, acrescentar `eol=lf` para os arquivos do frontend, senão o `format:check` falha.
+- O Git do Matheus usa `core.autocrlf=true` e os arquivos Java estão em CRLF no disco; o Git avisa "LF will be replaced by CRLF" ao gravar arquivos novos com LF, o que é inofensivo. O `.gitattributes` força LF em `frontend/**` (`text=auto eol=lf`), senão o checkout em CRLF faria o `format:check` falhar; o `package-lock.json` pode ficar em CRLF no disco quando o npm o regrava (o Git grava em LF e o Prettier o ignora).
 - O `.gitignore` da raiz ignora `/dist/` só na raiz; quem cobre `node_modules` e `dist` do front é o `frontend/.gitignore`. Não apague esse arquivo.
 - Em Markdown, "8.1." não é marcador de lista: o Prettier junta a linha ao item anterior. Use listas com `-`.
 - Windows: o shell do Matheus pode não expandir `{a,b,c}` nem ter `rm`.
@@ -328,13 +328,15 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 - **Passo 6:** `build.outDir` do Vite em `static/`, `static/` no `.gitignore`, arquivos antigos removidos, `Dockerfile` com etapa Node, `.dockerignore`.
 
-**Pronto, aguardando commit (sugestão: dois commits):**
-
 - **Passo 6b (sem repetir filme):** backend com parâmetro `excluir` (`removerJaVistos`, `removerUltimoVisto`, `Random` como campo); frontend com `id` no `Movie`, `RandomMovieQuery`, `setIdListParam`, `EXCLUDED_MOVIES_QUERY_PARAM`, `ID_LIST_SEPARATOR` (antes `STREAMINGS_QUERY_SEPARATOR`), `appendRecent` e memória no `useMovieDraw`.
+
+**Pronto, aguardando commit:**
+
+- **Passo 7a (formatação):** Prettier 3 com `prettier-plugin-tailwindcss` (`.prettierrc.json`: sem ponto e vírgula, aspas simples, `printWidth` 120, `trailingComma: all`, LF, `tailwindStylesheet` apontando para `src/index.css`, exigido pelo plugin no Tailwind v4), `.prettierignore` (`dist`, `package-lock.json`), scripts `format`/`format:check`, `.editorconfig` na raiz (2 espaços e LF no frontend, 4 espaços no Java), `.gitattributes` com LF para `frontend/**`; 14 arquivos reformatados (ordem de classes, quebras de linha).
 
 **Pendente (plano da reescrita):**
 
-- **Passo 7:** acabamento: Prettier, `.editorconfig`, `.gitattributes`, revisão no navegador (responsivo, teclado, Lighthouse), favicon, README atualizado (sem emoji, stack nova, como rodar os dois lados, Java 17).
+- **Passo 7 (restante):** 7b favicon e metadados; 7c revisão no navegador (responsivo, teclado, Lighthouse); 7d README atualizado (sem emoji, stack nova, como rodar os dois lados, Java 17, link do Render).
 - **Passo 8:** deploy no Render a partir da `main` e conferência em produção.
 
 **Verificação:**
@@ -350,6 +352,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Passo 5h: `.\mvnw.cmd test` passa; `/filmes/streamings` devolve os 10 serviços; "terror" com Disney+ e HBO Max sorteou filme disponível neles; "faroeste" só na Crunchyroll responde 404. No navegador: painel abre pelo teclado com foco dentro, Esc e clique no fundo fecham e o foco volta ao botão; escolha sobrevive ao recarregar (`[337,1899]`); a URL do sorteio leva `streamings=337,1899`; "Limpar seleção" zera; a mensagem de "nenhum filme" aparece e o filme anterior fica; primeira tela continua sem rolagem em 320×568 e 780×600; sem erros no console. Ajuste da linha do filtro: em 320×568 a linha aparece (sem o botão do cabeçalho), abre o painel, o foco volta para ela, e a tela não rola nem com 3 nomes; em 1280 os dois gatilhos aparecem nas duas telas.
 - Passo 6: `npm run build` grava em `static/` e o Git ignora; `.\mvnw.cmd package` passa e o `.jar` contém `static/index.html` e `assets/`; o `.jar` na porta 8082 serviu `/` (text/html), os assets e `/filmes/streamings`, e o teste completo do filtro passou contra ele sem erros no console. Lockfile tem os binários `linux-x64-musl` (rolldown, Tailwind, lightningcss, oxlint) para o `npm ci` no Alpine. **`docker build` ainda não testado** (Docker Desktop estava fechado).
 - Passo 6b: `.\mvnw.cmd test` passa; com "documentário" no Claro video (4 filmes), os 4 primeiros sorteios saíram diferentes e, depois de esgotar, 6 sorteios seguidos sem repetir o anterior; no navegador, 12 "Sortear outro" em animação deram 12 filmes distintos, com `excluir` crescendo de 0 a 11. Nos testes automáticos, o `StreamingDialog` fica sempre na página e também tem `aria-pressed`: não use `[aria-pressed]` para saber se a tela do filme apareceu.
+- Passo 7a: `npm run format:check`, `npm run lint` e `npm run build` passam; nenhum arquivo do frontend está em CRLF no índice do Git.
 - No protótipo neon foram conferidos no navegador (Edge headless): teclado (Tab, Enter e Espaço no card), foco mantido no botão após o sorteio com `aria-disabled`, `prefers-reduced-motion` e ausência de rolagem lateral no celular. Repetir essas verificações nas telas novas.
 
 ## Git e commits

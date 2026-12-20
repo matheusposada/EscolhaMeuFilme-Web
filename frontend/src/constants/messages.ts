@@ -35,7 +35,8 @@ export const UI_TEXT = {
   clearSelection: 'Limpar seleção',
   doneButton: 'Pronto',
   closeButton: 'Fechar',
-  noMoviesWithStreamings: 'Nenhum filme desse gênero nos seus streamings. Tente outro gênero ou marque mais streamings.',
+  noMoviesWithStreamings:
+    'Nenhum filme desse gênero nos seus streamings. Tente outro gênero ou marque mais streamings.',
   readMore: 'Ler mais',
   readLess: 'Ler menos',
   posterAlt: 'Pôster do filme',

@@ -1,6 +1,11 @@
 import type { ReactElement } from 'react'
 import type { IconType } from 'react-icons'
-import { BUTTON_BASE_CLASSES, BUTTON_VARIANT_CLASSES, FOCUS_RING_CLASSES, type ButtonVariant } from '../constants/styles.ts'
+import {
+  BUTTON_BASE_CLASSES,
+  BUTTON_VARIANT_CLASSES,
+  FOCUS_RING_CLASSES,
+  type ButtonVariant,
+} from '../constants/styles.ts'
 
 interface ButtonProps {
   label: string
@@ -12,7 +17,15 @@ interface ButtonProps {
   onClick?: () => void
 }
 
-function Button({ label, Icon, variant, type, isBusy = false, isDisabled = false, onClick }: ButtonProps): ReactElement {
+function Button({
+  label,
+  Icon,
+  variant,
+  type,
+  isBusy = false,
+  isDisabled = false,
+  onClick,
+}: ButtonProps): ReactElement {
   // Ocupado usa aria-disabled em vez de disabled: botão desabilitado perde o foco do teclado.
   return (
     <button

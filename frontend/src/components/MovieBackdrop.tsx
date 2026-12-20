@@ -10,7 +10,10 @@ function MovieBackdrop({ movie }: MovieBackdropProps): ReactElement {
   const isPosterFallback = movie.backdropUrl === null
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[45svh] overflow-hidden lg:h-full">
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[45svh] overflow-hidden lg:h-full"
+    >
       {imageUrl && (
         <img
           key={imageUrl}

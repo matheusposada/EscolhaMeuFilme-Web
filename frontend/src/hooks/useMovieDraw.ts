@@ -52,7 +52,10 @@ export function useMovieDraw(): MovieDraw {
     controllerRef.current = controller
 
     setState({ status: 'loading' })
-    void loadAsyncState(() => fetchMovieDrawResult(category, streamingIds, seenMovieIdsRef.current, controller.signal), handleStateChange)
+    void loadAsyncState(
+      () => fetchMovieDrawResult(category, streamingIds, seenMovieIdsRef.current, controller.signal),
+      handleStateChange,
+    )
   }
 
   return { state, latestResult, drawMovie }
