@@ -19,7 +19,12 @@ public class TmdbClient {
     private static final String POSTER_BASE_URL = "https://image.tmdb.org/t/p/w500";
     private static final String POSTER_PEQUENO_BASE_URL = "https://image.tmdb.org/t/p/w342";
     private static final String BACKDROP_BASE_URL = "https://image.tmdb.org/t/p/w1280";
+    private static final String FOTO_ATOR_BASE_URL = "https://image.tmdb.org/t/p/w185";
+    private static final String LOGO_STREAMING_BASE_URL = "https://image.tmdb.org/t/p/w92";
     private static final int PAGINAS_POR_GENERO = 3;
+    private static final int TAMANHO_ELENCO = 6;
+    private static final String PAIS_STREAMING = "BR";
+    private static final String CARGO_DIRETOR = "Director";
 
     private final HttpClient client = HttpClient.newHttpClient();
     private final String apiKey;
@@ -67,6 +72,76 @@ public class TmdbClient {
         return destaques;
     }
 
+    public DetalhesFilme buscarDetalhes(int idFilme) {
+        String url = API_BASE_URL + "/movie/" + idFilme + "?api_key=" + apiKey
+                + "&language=pt-BR"
+                + "&append_to_response=credits,watch/providers";
+        JsonObject json = JsonParser.parseString(fazerRequisicao(url)).getAsJsonObject();
+        JsonObject creditos = json.getAsJsonObject("credits");
+        JsonObject provedores = lerProvedoresDoPais(json.getAsJsonObject("watch/providers"));
+
+        return new DetalhesFilme(
+                lerDuracao(json),
+                lerDiretores(creditos.getAsJsonArray("crew")),
+                lerElenco(creditos.getAsJsonArray("cast")),
+                lerStreamings(provedores),
+                lerTextoOuNulo(provedores, "link"));
+    }
+
+    private Integer lerDuracao(JsonObject json) {
+        JsonElement duracao = json.get("runtime");
+        // O TMDB manda 0 quando não sabe a duração.
+        boolean semDuracao = duracao == null || duracao.isJsonNull() || duracao.getAsInt() == 0;
+        return semDuracao ? null : duracao.getAsInt();
+    }
+
+    private List<String> lerDiretores(JsonArray equipe) {
+        List<String> diretores = new ArrayList<>();
+        for (JsonElement el : equipe) {
+            JsonObject pessoa = el.getAsJsonObject();
+            if (CARGO_DIRETOR.equals(lerTextoOuNulo(pessoa, "job"))) {
+                diretores.add(pessoa.get("name").getAsString());
+            }
+        }
+        return diretores;
+    }
+
+    private List<Ator> lerElenco(JsonArray elencoJson) {
+        List<Ator> elenco = new ArrayList<>();
+        int quantidade = Math.min(TAMANHO_ELENCO, elencoJson.size());
+        for (int i = 0; i < quantidade; i++) {
+            elenco.add(converterAtor(elencoJson.get(i).getAsJsonObject()));
+        }
+        return elenco;
+    }
+
+    private Ator converterAtor(JsonObject atorJson) {
+        return new Ator(
+                atorJson.get("name").getAsString(),
+                lerTextoOuNulo(atorJson, "character"),
+                montarUrlImagem(FOTO_ATOR_BASE_URL, lerTextoOuNulo(atorJson, "profile_path")));
+    }
+
+    private JsonObject lerProvedoresDoPais(JsonObject provedoresJson) {
+        JsonObject porPais = provedoresJson.getAsJsonObject("results");
+        return porPais.has(PAIS_STREAMING) ? porPais.getAsJsonObject(PAIS_STREAMING) : new JsonObject();
+    }
+
+    // "flatrate" é a lista de serviços por assinatura; aluguel e compra ficam na página do link.
+    private List<Streaming> lerStreamings(JsonObject provedores) {
+        List<Streaming> streamings = new ArrayList<>();
+        if (!provedores.has("flatrate")) {
+            return streamings;
+        }
+        for (JsonElement el : provedores.getAsJsonArray("flatrate")) {
+            JsonObject provedor = el.getAsJsonObject();
+            streamings.add(new Streaming(
+                    provedor.get("provider_name").getAsString(),
+                    montarUrlImagem(LOGO_STREAMING_BASE_URL, lerTextoOuNulo(provedor, "logo_path"))));
+        }
+        return streamings;
+    }
+
     private List<Filme> buscarFilmesDaPagina(int idGenero, int pagina) {
         String url = API_BASE_URL + "/discover/movie?api_key=" + apiKey
                 + "&language=pt-BR"
@@ -91,12 +166,14 @@ public class TmdbClient {
                 : 0.0;
 
         return new Filme(
+                filmeJson.get("id").getAsInt(),
                 filmeJson.get("title").getAsString(),
                 lerTextoOuNulo(filmeJson, "release_date"),
                 nota,
                 lerTextoOuNulo(filmeJson, "overview"),
                 montarUrlImagem(POSTER_BASE_URL, lerTextoOuNulo(filmeJson, "poster_path")),
-                montarUrlImagem(BACKDROP_BASE_URL, lerTextoOuNulo(filmeJson, "backdrop_path")));
+                montarUrlImagem(BACKDROP_BASE_URL, lerTextoOuNulo(filmeJson, "backdrop_path")),
+                null);
     }
 
     private JsonArray buscarResultados(String url) {

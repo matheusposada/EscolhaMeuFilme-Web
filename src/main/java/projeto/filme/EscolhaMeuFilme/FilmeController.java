@@ -44,6 +44,16 @@ public class FilmeController {
         }
 
         Random random = new Random();
-        return filmes.get(random.nextInt(filmes.size()));
+        Filme sorteado = filmes.get(random.nextInt(filmes.size()));
+        return sorteado.comDetalhes(buscarDetalhesOuNulo(sorteado.getId()));
+    }
+
+    // Elenco e streaming são um extra: se essa chamada falhar, o filme sorteado ainda é devolvido.
+    private DetalhesFilme buscarDetalhesOuNulo(int idFilme) {
+        try {
+            return tmdbClient.buscarDetalhes(idFilme);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 }
