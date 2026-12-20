@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', sans-serif;
+  --font-display: 'Poppins', sans-serif;
+
+  --color-accent: #e50914;
+  --color-accent-hover: #c8070f;
+  --color-background: #0a0a0c;
+  --color-surface: #1a1a1e;
+  --color-field: #0f0f11;
+  --color-border: #2a2a2e;
+  --color-foreground: #f5f5f5;
+  --color-muted: #a3a3a8;
+}
+
+@layer base {
+  body {
+    @apply min-h-screen bg-background font-sans text-foreground antialiased;
+  }
+}

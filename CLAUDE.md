@@ -82,7 +82,7 @@ frontend/
   public/         Arquivos servidos na raiz (favicon)
 ```
 
-Arquivos existentes até agora no frontend React (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (veio do template; cobre `node_modules` e `dist`), `src/main.tsx`, `src/App.tsx` (provisório). Ainda não há `public/` nem `index.css`.
+Arquivos existentes até agora no frontend React (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (veio do template; cobre `node_modules` e `dist`), `src/main.tsx` (importa fontes e CSS), `src/index.css` (Tailwind, `@theme` e estilo base do `body`), `src/App.tsx` (provisório). Ainda não há `public/`.
 
 ## Regras de qualidade (definidas pelo Matheus, obrigatórias)
 
@@ -116,7 +116,7 @@ Aplicação prática:
 - **O backend usa identificadores em português** (`Filme`, `titulo`, `buscarGeneros`) e o JSON da API também (`titulo`, `dataLancamento`, `nota`, `sinopse`, `posterUrl`). Não renomeie o backend sem o Matheus pedir. No frontend, o tipo da resposta (`MovieResponse`) espelha os campos em português, e um único conversor em `services/` o transforma no tipo usado pela interface (`Movie { title, releaseDate, rating, overview, posterUrl }`). Nenhum componente lê campo em português.
 - Componentes e arquivos de componente: `PascalCase`. Hooks: `useAlgo`. Utilitários: `camelCase` com verbo (`formatRating`, `capitalizeFirstLetter`). Booleanos: prefixo `is`/`has`. Handlers: `handleAlgo`; props de callback: `onAlgo`.
 - Um componente por arquivo, `export default`. Tipos dos dados ficam em `types/`; o tipo de uma constante de interface fica junto da constante em `constants/`.
-- Arquivos que exportam componentes **não** exportam constantes ou funções (regra `react-refresh/only-export-components`). Constantes compartilhadas vão para `constants/`.
+- Arquivos que exportam componentes **não** exportam constantes ou funções (regra `react/only-export-components` do oxlint). Constantes compartilhadas vão para `constants/`.
 - **Sem emoji** no README nem em outros documentos do projeto (pedido do Matheus). No site, ícones vêm do `react-icons`, nunca de emoji (o frontend atual usa emoji no título e na nota; a reescrita troca por ícones).
 
 ## API consumida pelo frontend
@@ -128,7 +128,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 | GET    | `/filmes/categorias`               | Objeto `{ "nome do gênero em minúsculas": idDoGenero }` (ordem não garantida) |
 | GET    | `/filmes/sortear?categoria={nome}` | `{ titulo, dataLancamento, nota, sinopse, posterUrl }`                       |
 
-- `dataLancamento`, `sinopse` e `posterUrl` podem vir `null` ou vazios: a interface mostra "Ano desconhecido", "Sinopse não disponível." e esconde o pôster.
+- `dataLancamento`, `sinopse` e `posterUrl` podem vir `null` ou vazios: a interface mostra "Ano desconhecido", "Sinopse não disponível." e, sem pôster, o fundo com ícone descrito em "Card do filme".
 - Categoria inválida ou sem filmes gera `RuntimeException` no backend, ou seja, HTTP 500 sem corpo útil. O frontend mostra uma mensagem genérica; não tente ler texto de erro do corpo.
 - Os nomes das categorias vêm em minúsculas e com acento/espaço ("ficção científica"); o frontend ordena e capitaliza só para exibir, e envia o valor original.
 
@@ -136,20 +136,24 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 O visual atual é escuro, com vermelho de destaque, cards arredondados e brilhos radiais no fundo. A reescrita mantém essa identidade (pode refinar, mas mudanças grandes de visual são decisão do Matheus).
 
-**Tokens** (a definir em `@theme` no `frontend/src/index.css`, a partir das variáveis do `style.css` atual):
+**Tokens** (em `@theme` no `frontend/src/index.css`, a partir das variáveis do `style.css` antigo; cada um vira classes do Tailwind, ex.: `bg-surface`, `text-muted`, `border-border`):
 
-| Token            | Valor     | Uso                                   |
-| ---------------- | --------- | ------------------------------------- |
-| `accent`         | `#e50914` | botão principal, foco, destaques      |
-| `accent-hover`   | `#f6121d` | hover do botão                        |
-| `background`     | `#0a0a0c` | fundo da página                       |
-| `surface`        | `#1a1a1e` | cards                                 |
-| `field`          | `#0f0f11` | fundo do select                       |
-| `border`         | `#2a2a2e` | bordas de cards e campos              |
-| `text-secondary` | `#a3a3a8` | rótulos, ano, subtítulo               |
+| Token          | Valor     | Uso                                                                       |
+| -------------- | --------- | ------------------------------------------------------------------------- |
+| `accent`       | `#e50914` | botão principal, foco, destaques (texto branco: 4,8:1)                    |
+| `accent-hover` | `#c8070f` | hover do botão (texto branco: 6,0:1; o antigo `#f6121d` dava 4,2:1)       |
+| `background`   | `#0a0a0c` | fundo da página                                                           |
+| `surface`      | `#1a1a1e` | cards                                                                     |
+| `field`        | `#0f0f11` | fundo do select                                                           |
+| `border`       | `#2a2a2e` | bordas de cards e campos                                                  |
+| `foreground`   | `#f5f5f5` | texto principal (18,1:1 no fundo)                                         |
+| `muted`        | `#a3a3a8` | rótulos, ano, subtítulo (7,9:1 no fundo; 6,9:1 em `surface`)              |
 
-- Os nomes acima são sugestão; confirme com o Matheus no passo do Tailwind. Confira o contraste dos textos numericamente (mínimo 4,5:1 em texto pequeno).
-- Fontes: hoje vêm do Google Fonts (Poppins 400/600/700 para títulos, Inter 400/500/600 para texto). Na reescrita, **hospedar no próprio site com Fontsource** e importar só os pesos usados. A Inter variável do Fontsource se chama `'Inter Variable'`.
+- Texto sobre `accent` é **branco puro** (`text-white`): o `foreground` sobre o vermelho dá 4,4:1, abaixo do mínimo.
+- Confira o contraste de toda cor nova numericamente (mínimo 4,5:1 em texto pequeno) e registre aqui.
+- Cores que aparecem só no card ou na mensagem de erro (dourado das estrelas, vermelho claro do erro) viram token no passo em que forem usadas.
+- O `body` recebe fundo, fonte e cor de texto em `@layer base` no `index.css`; os componentes não repetem isso.
+- Fontes **hospedadas no próprio site com Fontsource**, importadas no `main.tsx`: `font-sans` = `'Inter Variable'` (`@fontsource-variable/inter`, um arquivo cobre todos os pesos); `font-display` = Poppins só no peso 700 (`@fontsource/poppins/700.css`), usado nos títulos. Para outro peso da Poppins, importe o CSS correspondente. O build lista vários arquivos de fonte (um por alfabeto), mas o navegador baixa só os do alfabeto usado na página, graças ao `unicode-range`.
 - Layout: coluna central de até 900px; card de controles (select + botão) e, abaixo, o card do filme centralizado. Abaixo de 700px o card de controles empilha select e botão.
 - Movimento: as animações de entrada do card do filme usam `motion-reduce:animate-none`; o zoom do pôster no hover usa `motion-reduce:transform-none`.
 
@@ -210,11 +214,17 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 - README
 - Preparação do deploy no Render (`Dockerfile`, porta via `PORT`)
 
+**Concluído e commitado pelo Matheus (reescrita, na `feat/react-rewrite`):**
+
+- **Passo 0:** tag `v1-vanilla` no `ad665bb` (último commit do front antigo) e branch `feat/react-rewrite`.
+- **Passo 1:** base Vite + React + TypeScript em `frontend/`, `strict`, oxlint (`no-explicit-any`, `no-console`), proxy de `/filmes` para a API, `.gitignore`.
+
+**Pronto, aguardando commit:**
+
+- **Passo 2:** Tailwind v4 (`@tailwindcss/vite`, em `devDependencies`), tokens de tema (com `accent-hover` escurecido por contraste), estilo base do `body` e fontes com Fontsource.
+
 **Pendente (plano da reescrita):**
 
-- **Passo 0:** criar a tag `v1-vanilla` no commit `ad665bb` (último do front antigo; o `5679c52` só acrescenta o CLAUDE.md) e a branch `feat/react-rewrite`.
-- **Passo 1 (pronto, aguardando commit):** base Vite + React + TypeScript em `frontend/`, `strict`, oxlint (`no-explicit-any`, `no-console`), proxy de `/filmes` para a API, `.gitignore`.
-- **Passo 2:** Tailwind v4, tokens de tema e fontes com Fontsource.
 - **Passo 3:** tipos (`MovieResponse`, `Movie`, `CategoryMap`), validação e conversão, `services/` com as duas chamadas e os endpoints em `constants/`.
 - **Passo 4:** hooks `useCategories` e `useMovieDraw` (carregamento, erro, cancelamento).
 - **Passo 5:** componentes (cabeçalho, seletor de categoria, botão, `MovieCard` conforme a seção "Card do filme", mensagem de erro, fundo) e `App`.
@@ -222,7 +232,7 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 - **Passo 7:** acabamento: Prettier, `.editorconfig`, `.gitattributes`, revisão no navegador (responsivo, teclado, Lighthouse), favicon, README atualizado (sem emoji, stack nova, como rodar os dois lados).
 - **Passo 8:** deploy no Render a partir da `main` e conferência em produção.
 
-**Verificação:** `npm run lint` e `npm run build` passam no Passo 1; conferido que o oxlint barra `any` e `console`.
+**Verificação:** `npm run lint` e `npm run build` passam até o Passo 2; conferido que o oxlint barra `any` e `console` e que o CSS gerado usa os tokens. Ainda não revisado no navegador por Claude.
 
 ## Git e commits
 
