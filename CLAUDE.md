@@ -27,7 +27,7 @@ O Matheus está construindo o projeto **passo a passo, para aprender**. Ele faz 
 
 **Backend (já existe):** Java 17 (`java.version` no `pom.xml` e imagens do `Dockerfile`; o README diz "Java 25", corrigir no passo do README), Spring Boot 4 (`spring-boot-starter-webmvc`), Maven (wrapper `mvnw`), Gson para ler o JSON do TMDB.
 
-**Frontend (a criar, em `frontend/`):** Vite, React 19, TypeScript (`"strict": true` explícito nos dois `tsconfig`), Tailwind CSS v4 (plugin `@tailwindcss/vite`), `react-icons`.
+**Frontend (em `frontend/`):** Vite 8, React 19, TypeScript 7 (`"strict": true` explícito nos dois `tsconfig`), oxlint, Tailwind CSS v4 (plugin `@tailwindcss/vite`), `react-icons`.
 
 - Sem roteador, sem biblioteca de estado, sem biblioteca de requisições, sem biblioteca de animação: é uma página única com duas chamadas à API.
 
@@ -39,7 +39,7 @@ O Matheus está construindo o projeto **passo a passo, para aprender**. Ele faz 
 # Frontend (na pasta frontend/)
 npm install
 npm run dev           # servidor de desenvolvimento (Vite), repassa /filmes para a API
-npm run lint          # ESLint
+npm run lint          # oxlint
 npm run build         # tsc + vite build; precisa passar antes de cada commit
 npm run format        # Prettier: formata o projeto
 npm run format:check  # Prettier: só confere (usar no CI)
@@ -82,7 +82,7 @@ frontend/
   public/         Arquivos servidos na raiz (favicon)
 ```
 
-Arquivos existentes até agora no frontend React: nenhum (atualize esta lista a cada passo).
+Arquivos existentes até agora no frontend React (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (veio do template; cobre `node_modules` e `dist`), `src/main.tsx`, `src/App.tsx` (provisório). Ainda não há `public/` nem `index.css`.
 
 ## Regras de qualidade (definidas pelo Matheus, obrigatórias)
 
@@ -104,7 +104,7 @@ Aplicação prática:
 - Lógica de estado/efeito vai para `hooks/`; acesso à API vai para `services/`; cálculo puro vai para `utils/`; o componente só desenha.
 - Números mágicos viram constantes nomeadas (`SCREAMING_SNAKE_CASE`).
 - Props de todo componente têm `interface NomeDoComponenteProps`.
-- O ESLint deve barrar `any` e `console` (`no-console: 'error'`); o `tsconfig` barra variável e parâmetro não usados.
+- O oxlint (`.oxlintrc.json`) barra, como `error`: `any` (`typescript/no-explicit-any`), `console` (`no-console`), exportar algo além do componente (`react/only-export-components`) e dependências erradas de hooks (`react/exhaustive-deps`). O `tsconfig` barra variável e parâmetro não usados.
 - `response.json()` devolve `any`: trate o resultado como `unknown` e valide com funções de verificação de tipo (`isMovieResponse`) antes de usar (regra 12).
 - As regras valem também para o Java quando o backend for alterado (métodos curtos, uma responsabilidade, sem código morto).
 
@@ -181,6 +181,8 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 - **Sem biblioteca de requisições:** são duas chamadas; `fetch` em `services/` + hooks (`useCategories`, `useMovieDraw`) bastam. Usar `AbortController` para não atualizar estado de componente desmontado.
 - **Validação da resposta da API no frontend:** o TypeScript não verifica dados que chegam pela rede.
 - **Vite, não Create React App:** CRA foi descontinuado; Vite é o padrão atual.
+- **oxlint, não ESLint:** é o linter que o template atual do Vite traz (o portfólio usou ESLint porque o template da época era outro). Tem as regras de que o projeto precisa, é bem mais rápido e usa um único arquivo de configuração. `react/only-export-components` equivale ao `react-refresh/only-export-components` do ESLint.
+- **`main.tsx` valida o `#root`** com `if` e erro claro, em vez da asserção `!`, que esconderia o problema.
 - **Tailwind v4, configuração em CSS:** sem `tailwind.config.js`; tokens no `@theme`.
 
 ## Armadilhas conhecidas
@@ -195,7 +197,7 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 - Camadas decorativas com `position: absolute`/`fixed` precisam de `pointer-events-none` para não bloquear cliques.
 - O `prettier-plugin-tailwindcss` só ordena classes escritas em `className`; strings em constantes não são ordenadas.
 - O Git do Matheus usa `core.autocrlf=true`. O `.gitattributes` atual só cobre `mvnw` e `*.cmd`; ao configurar o Prettier, acrescentar `eol=lf` para os arquivos do frontend, senão o `format:check` falha.
-- O `.gitignore` atual ignora `/dist/` só na raiz; acrescentar `frontend/node_modules/` e `frontend/dist/` (ou um `.gitignore` dentro de `frontend/`).
+- O `.gitignore` da raiz ignora `/dist/` só na raiz; quem cobre `node_modules` e `dist` do front é o `frontend/.gitignore`. Não apague esse arquivo.
 - Em Markdown, "8.1." não é marcador de lista: o Prettier junta a linha ao item anterior. Use listas com `-`.
 - Windows: o shell do Matheus pode não expandir `{a,b,c}` nem ter `rm`.
 
@@ -210,8 +212,8 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 
 **Pendente (plano da reescrita):**
 
-- **Passo 0:** criar a tag `v1-vanilla` na `main` atual e a branch `feat/react-rewrite`.
-- **Passo 1:** base Vite + React + TypeScript em `frontend/`, `strict`, ESLint (`no-explicit-any`, `no-console`), proxy de `/filmes` para a API, `.gitignore`.
+- **Passo 0:** criar a tag `v1-vanilla` no commit `ad665bb` (último do front antigo; o `5679c52` só acrescenta o CLAUDE.md) e a branch `feat/react-rewrite`.
+- **Passo 1 (pronto, aguardando commit):** base Vite + React + TypeScript em `frontend/`, `strict`, oxlint (`no-explicit-any`, `no-console`), proxy de `/filmes` para a API, `.gitignore`.
 - **Passo 2:** Tailwind v4, tokens de tema e fontes com Fontsource.
 - **Passo 3:** tipos (`MovieResponse`, `Movie`, `CategoryMap`), validação e conversão, `services/` com as duas chamadas e os endpoints em `constants/`.
 - **Passo 4:** hooks `useCategories` e `useMovieDraw` (carregamento, erro, cancelamento).
@@ -220,7 +222,7 @@ Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia 
 - **Passo 7:** acabamento: Prettier, `.editorconfig`, `.gitattributes`, revisão no navegador (responsivo, teclado, Lighthouse), favicon, README atualizado (sem emoji, stack nova, como rodar os dois lados).
 - **Passo 8:** deploy no Render a partir da `main` e conferência em produção.
 
-**Verificação:** nada do frontend React existe ainda.
+**Verificação:** `npm run lint` e `npm run build` passam no Passo 1; conferido que o oxlint barra `any` e `console`.
 
 ## Git e commits
 
