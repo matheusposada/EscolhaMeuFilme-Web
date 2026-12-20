@@ -1,5 +1,6 @@
 import { STAR_COUNT } from '../constants/rating.ts'
 import { UI_TEXT } from '../constants/messages.ts'
+import type { StreamingService } from '../types/streaming.ts'
 
 const YEAR_LENGTH = 4
 const RATING_FORMATTER = new Intl.NumberFormat('pt-BR', {
@@ -41,4 +42,17 @@ export function buildStreamingFilterLabel(selectedCount: number): string {
   }
   const selectedWord = selectedCount === 1 ? UI_TEXT.streamingSelectedSingular : UI_TEXT.streamingSelectedPlural
   return `${UI_TEXT.streamingFilterTitle} (${selectedCount} ${selectedWord})`
+}
+
+const MAX_NAMED_STREAMINGS = 3
+
+export function buildStreamingSummary(selectedServices: StreamingService[]): string {
+  if (selectedServices.length === 0) {
+    return UI_TEXT.allStreamings
+  }
+  if (selectedServices.length > MAX_NAMED_STREAMINGS) {
+    return `${UI_TEXT.onlyInStreamings} ${selectedServices.length} ${UI_TEXT.streamingsCountWord}`
+  }
+  const names = selectedServices.map((service) => service.name)
+  return `${UI_TEXT.onlyInStreamings} ${formatNameList(names)}`
 }

@@ -1,4 +1,4 @@
-import type { ReactElement, Ref } from 'react'
+import type { ReactElement, ReactNode, Ref } from 'react'
 import { FaDice, FaShuffle } from 'react-icons/fa6'
 import { UI_TEXT } from '../constants/messages.ts'
 import type { MovieDrawResult } from '../types/movie.ts'
@@ -16,11 +16,20 @@ interface MovieInfoProps {
   titleRef: Ref<HTMLHeadingElement>
   isDrawing: boolean
   errorMessage: string | null
+  streamingSummary: ReactNode
   onDraw: () => void
   onSurprise: () => void
 }
 
-function MovieInfo({ result, titleRef, isDrawing, errorMessage, onDraw, onSurprise }: MovieInfoProps): ReactElement {
+function MovieInfo({
+  result,
+  titleRef,
+  isDrawing,
+  errorMessage,
+  streamingSummary,
+  onDraw,
+  onSurprise,
+}: MovieInfoProps): ReactElement {
   const { movie, category } = result
 
   return (
@@ -61,6 +70,7 @@ function MovieInfo({ result, titleRef, isDrawing, errorMessage, onDraw, onSurpri
           onClick={onSurprise}
         />
       </div>
+      {streamingSummary && <div className="mt-4">{streamingSummary}</div>}
       {errorMessage && (
         <div className="mt-6">
           <ErrorMessage message={errorMessage} />

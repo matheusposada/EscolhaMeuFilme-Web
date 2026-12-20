@@ -1,51 +1,40 @@
 import { useState, type ReactElement } from 'react'
 import HomeScreen from './components/HomeScreen.tsx'
 import MovieScreen from './components/MovieScreen.tsx'
-import StreamingFilter from './components/StreamingFilter.tsx'
-import { STREAMINGS_STORAGE_KEY } from './constants/storage.ts'
+import StreamingDialog from './components/StreamingDialog.tsx'
+import StreamingFilterButton from './components/StreamingFilterButton.tsx'
+import StreamingFilterSummary from './components/StreamingFilterSummary.tsx'
 import { useCategories } from './hooks/useCategories.ts'
 import { useHighlights } from './hooks/useHighlights.ts'
 import { useMovieDraw } from './hooks/useMovieDraw.ts'
-import { useStoredState } from './hooks/useStoredState.ts'
-import { useStreamingServices } from './hooks/useStreamingServices.ts'
+import { useStreamingFilter } from './hooks/useStreamingFilter.ts'
 import type { Category } from './types/category.ts'
-import { toggleItem } from './utils/arrays.ts'
 import { getDataOrDefault } from './utils/asyncState.ts'
 import { findSelectedCategory } from './utils/categories.ts'
 import { getErrorMessage } from './utils/getErrorMessage.ts'
 import { pickRandomItem } from './utils/random.ts'
-import { keepAvailableStreamingIds } from './utils/streaming.ts'
-import { isFiniteNumberArray } from './utils/typeGuards.ts'
-
-const NO_STREAMINGS: number[] = []
 
 function App(): ReactElement {
   const categoriesState = useCategories()
   const highlightsState = useHighlights()
-  const streamingServicesState = useStreamingServices()
+  const streamingFilter = useStreamingFilter()
   const { state: drawState, latestResult, drawMovie } = useMovieDraw()
   const [selectedValue, setSelectedValue] = useState('')
-  const [storedStreamingIds, setStoredStreamingIds] = useStoredState(
-    STREAMINGS_STORAGE_KEY,
-    isFiniteNumberArray,
-    NO_STREAMINGS,
-  )
 
   const categories = getDataOrDefault(categoriesState, [])
   const selectedCategory = findSelectedCategory(categories, selectedValue)
-  const streamingServices = getDataOrDefault(streamingServicesState, [])
-  const selectedStreamingIds = keepAvailableStreamingIds(storedStreamingIds, streamingServices)
+  const hasStreamingFilter = streamingFilter.services.length > 0
   const isDrawing = drawState.status === 'loading'
   const errorMessage = getErrorMessage(categoriesState.status, drawState)
 
   function drawCategory(category: Category): void {
     setSelectedValue(category.value)
-    drawMovie(category, selectedStreamingIds)
+    drawMovie(category, streamingFilter.selectedIds)
   }
 
   function handleDraw(): void {
     if (selectedCategory && !isDrawing) {
-      drawMovie(selectedCategory, selectedStreamingIds)
+      drawMovie(selectedCategory, streamingFilter.selectedIds)
     }
   }
 
@@ -56,21 +45,11 @@ function App(): ReactElement {
     }
   }
 
-  function handleStreamingToggle(serviceId: number): void {
-    setStoredStreamingIds(toggleItem(selectedStreamingIds, serviceId))
-  }
-
-  function handleStreamingClear(): void {
-    setStoredStreamingIds(NO_STREAMINGS)
-  }
-
-  const streamingFilter = streamingServices.length > 0 && (
-    <StreamingFilter
-      services={streamingServices}
-      selectedIds={selectedStreamingIds}
-      onToggle={handleStreamingToggle}
-      onClear={handleStreamingClear}
-    />
+  const streamingFilterButton = hasStreamingFilter && (
+    <StreamingFilterButton selectedCount={streamingFilter.selectedIds.length} onOpen={streamingFilter.openDialog} />
+  )
+  const streamingSummary = hasStreamingFilter && (
+    <StreamingFilterSummary selectedServices={streamingFilter.selectedServices} onOpen={streamingFilter.openDialog} />
   )
 
   return (
@@ -82,7 +61,8 @@ function App(): ReactElement {
           selectedCategory={selectedCategory}
           isDrawing={isDrawing}
           errorMessage={errorMessage}
-          headerAction={streamingFilter}
+          headerAction={streamingFilterButton}
+          streamingSummary={streamingSummary}
           onDraw={handleDraw}
           onSurprise={handleSurprise}
           onCategorySelect={drawCategory}
@@ -95,12 +75,21 @@ function App(): ReactElement {
           isLoadingCategories={categoriesState.status === 'loading'}
           isDrawing={isDrawing}
           errorMessage={errorMessage}
-          headerAction={streamingFilter}
+          headerAction={streamingFilterButton}
+          streamingSummary={streamingSummary}
           onCategoryChange={setSelectedValue}
           onDraw={handleDraw}
           onSurprise={handleSurprise}
         />
       )}
+      <StreamingDialog
+        isOpen={streamingFilter.isDialogOpen}
+        services={streamingFilter.services}
+        selectedIds={streamingFilter.selectedIds}
+        onToggle={streamingFilter.toggleService}
+        onClear={streamingFilter.clearSelection}
+        onClose={streamingFilter.closeDialog}
+      />
     </main>
   )
 }

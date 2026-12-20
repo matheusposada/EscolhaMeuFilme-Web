@@ -16,6 +16,7 @@ interface MovieScreenProps {
   isDrawing: boolean
   errorMessage: string | null
   headerAction: ReactNode
+  streamingSummary: ReactNode
   onDraw: () => void
   onSurprise: () => void
   onCategorySelect: (category: Category) => void
@@ -28,6 +29,7 @@ function MovieScreen({
   isDrawing,
   errorMessage,
   headerAction,
+  streamingSummary,
   onDraw,
   onSurprise,
   onCategorySelect,
@@ -52,6 +54,7 @@ function MovieScreen({
           titleRef={titleRef}
           isDrawing={isDrawing}
           errorMessage={errorMessage}
+          streamingSummary={streamingSummary}
           onDraw={onDraw}
           onSurprise={onSurprise}
         />

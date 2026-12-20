@@ -5,3 +5,7 @@ export function keepAvailableStreamingIds(selectedIds: number[], services: Strea
   const availableIds = new Set(services.map((service) => service.id))
   return selectedIds.filter((id) => availableIds.has(id))
 }
+
+export function findSelectedStreamingServices(services: StreamingService[], selectedIds: number[]): StreamingService[] {
+  return services.filter((service) => selectedIds.includes(service.id))
+}

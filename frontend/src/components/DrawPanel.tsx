@@ -1,4 +1,4 @@
-import type { FormEvent, ReactElement } from 'react'
+import type { FormEvent, ReactElement, ReactNode } from 'react'
 import { FaDice, FaShuffle } from 'react-icons/fa6'
 import { UI_TEXT } from '../constants/messages.ts'
 import type { Category } from '../types/category.ts'
@@ -10,6 +10,7 @@ interface DrawPanelProps {
   selectedCategory: Category | undefined
   isLoadingCategories: boolean
   isDrawing: boolean
+  streamingSummary: ReactNode
   onCategoryChange: (value: string) => void
   onDraw: () => void
   onSurprise: () => void
@@ -20,6 +21,7 @@ function DrawPanel({
   selectedCategory,
   isLoadingCategories,
   isDrawing,
+  streamingSummary,
   onCategoryChange,
   onDraw,
   onSurprise,
@@ -58,7 +60,7 @@ function DrawPanel({
           onClick={onSurprise}
         />
       </div>
-      <p className="-mt-2 text-xs text-muted sm:-mt-4 sm:text-sm">{UI_TEXT.surpriseHint}</p>
+      {streamingSummary && <div className="-mt-1 sm:-mt-4">{streamingSummary}</div>}
     </form>
   )
 }

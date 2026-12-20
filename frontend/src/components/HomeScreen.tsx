@@ -15,6 +15,7 @@ interface HomeScreenProps {
   isDrawing: boolean
   errorMessage: string | null
   headerAction: ReactNode
+  streamingSummary: ReactNode
   onCategoryChange: (value: string) => void
   onDraw: () => void
   onSurprise: () => void
@@ -28,6 +29,7 @@ function HomeScreen({
   isDrawing,
   errorMessage,
   headerAction,
+  streamingSummary,
   onCategoryChange,
   onDraw,
   onSurprise,
@@ -51,6 +53,7 @@ function HomeScreen({
           selectedCategory={selectedCategory}
           isLoadingCategories={isLoadingCategories}
           isDrawing={isDrawing}
+          streamingSummary={streamingSummary}
           onCategoryChange={onCategoryChange}
           onDraw={onDraw}
           onSurprise={onSurprise}
