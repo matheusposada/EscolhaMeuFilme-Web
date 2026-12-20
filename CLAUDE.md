@@ -88,7 +88,9 @@ frontend/
 
 Arquivos commitados no frontend (atualize esta lista a cada passo): `index.html`, `vite.config.ts` (proxy), `.oxlintrc.json`, `.gitignore` (cobre `node_modules` e `dist`), `src/main.tsx`, `src/index.css`, `src/App.tsx`, `src/types/` (`movie.ts`, `category.ts`, `asyncState.ts`), `src/constants/` (`api.ts`, `messages.ts`, `rating.ts`, `styles.ts`), `src/utils/` (`typeGuards.ts`, `text.ts`, `errors.ts`, `loadAsyncState.ts`, `starRating.ts`, `formatters.ts`, `categories.ts`, `getErrorMessage.ts`), `src/services/` (`responseValidators.ts`, `responseMappers.ts`, `movieApi.ts`), `src/hooks/` (`useCategories.ts`, `useMovieDraw.ts`), `src/components/` (`Background`, `Header`, `CategorySelect`, `DrawButton`, `DrawForm`, `ErrorMessage`, `Tag`, `StarRating`, `MoviePoster`, `MovieCard`). Ainda não há `public/`.
 
-**Não commitado (protótipo neon, descartado pelo Matheus):** alterações em `index.css`, `main.tsx`, `Background`, `Header`, `DrawForm`, `DrawButton`, `MoviePoster`, `MovieCard`, `constants/messages.ts`, `constants/styles.ts` e os arquivos novos `hooks/useToggle.ts`, `FlipHint`, `MovieCardFront`, `MovieCardBack`, além do pacote `@fontsource/tilt-neon`. O Passo 5d reaproveita o que serve (giro do card, `useToggle`, `aria-disabled` no botão) e descarta o neon.
+Novos no Passo 5d (aguardando commit): `src/types/highlight.ts`, `src/constants/genreIcons.ts`, `src/utils/genreIcon.ts`, `src/hooks/useAsyncResource.ts`, `src/hooks/useHighlights.ts`, `src/components/Logo.tsx`.
+
+O protótipo neon foi descartado (`git checkout`). As peças do card que gira (`useToggle`, `FlipHint`, `MovieCardFront`, `MovieCardBack` e as versões neon de `MovieCard`/`MoviePoster`) foram guardadas **fora do projeto**, na pasta temporária da sessão (`scratchpad/reuso-5f`), para o Passo 5f; se essa pasta tiver sumido, refaça a partir da especificação em "Tela do filme sorteado".
 
 ## Regras de qualidade (definidas pelo Matheus, obrigatórias)
 
@@ -146,20 +148,27 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 ### Identidade
 
-- **Paleta âmbar** (escolhida entre âmbar, coral e turquesa; vermelho, azul, roxo e verde ficaram de fora por lembrarem Netflix, Prime/Disney+, HBO e Hulu). Valores dos protótipos, a confirmar e medir contraste no Passo 5d:
+- **Paleta âmbar** (escolhida entre âmbar, coral e turquesa; vermelho, azul, roxo e verde ficaram de fora por lembrarem Netflix, Prime/Disney+, HBO e Hulu). Tokens em `@theme` no `frontend/src/index.css`, contraste medido no Passo 5d:
 
-| Token (proposto) | Valor     | Uso                                                       |
-| ---------------- | --------- | --------------------------------------------------------- |
-| `accent`         | `#f5b544` | botão principal, seleção, estrelas, destaques             |
-| `accent-ink`     | `#1a1203` | texto e ícone sobre `accent`                              |
-| `background`     | `#0d0b09` | fundo (preto levemente quente)                            |
-| `surface`        | `#1b1712` | ladrilhos, campos                                         |
-| `foreground`     | `#f3f1ee` | texto principal                                           |
-| `muted`          | `#b5b0aa` | texto secundário                                          |
+| Token          | Valor     | Uso e contraste                                                                  |
+| -------------- | --------- | -------------------------------------------------------------------------------- |
+| `accent`       | `#f5b544` | botão principal, seleção, estrelas, destaques (10,8:1 no fundo; 9,8:1 em `surface`) |
+| `accent-hover` | `#f8c76c` | hover do botão principal: **clareia** (num botão claro, escurecer parece "desligar") |
+| `accent-ink`   | `#1a1203` | texto e ícone sobre `accent` (10,2:1; 11,8:1 no hover)                            |
+| `background`   | `#0d0b09` | fundo (preto levemente quente)                                                   |
+| `surface`      | `#1b1712` | cards, ladrilhos, formulário                                                     |
+| `field`        | `#120f0c` | fundo do `select`                                                                |
+| `border`       | `#2e2820` | bordas decorativas (não carregam informação)                                     |
+| `foreground`   | `#f3f1ee` | texto principal (17,4:1 no fundo; 15,8:1 em `surface`)                           |
+| `muted`        | `#b5b0aa` | texto secundário (9,1:1 no fundo; 8,3:1 em `surface`; 8,9:1 em `field`)          |
+| `disabled`     | `#3a342c` | fundo de botão indisponível (`muted` por cima: 5,7:1)                            |
+| `danger`       | `#ff9b85` | texto de erro, sobre `danger/10` (8,4:1)                                         |
 
-- **Logo:** ícone de claquete num quadrado arredondado `accent` + "escolha meu filme" em minúsculas.
-- **Fontes:** títulos em **Bricolage Grotesque** (dá personalidade e afasta da cara de streaming conhecido); texto em Inter (já instalada). Ambas com Fontsource.
-- **Botões:** arredondados (`rounded-full`). Principal em `accent` com texto `accent-ink`; secundário com contorno claro.
+- **Etiqueta sobre imagem:** fundo `accent-ink/70` com texto `accent` (8,5:1 no pior caso, vidro sobre pôster branco). O fundo `accent/15` testado antes dava 3,6:1 e foi trocado.
+- Estrelas e nota em `accent` sobre o vidro: 4,7:1 no pior caso.
+- **Logo (`Logo`):** ícone de claquete (`FaClapperboard`) num quadrado arredondado `accent` + "escolha meu filme" em minúsculas, em `font-display` extra-negrito.
+- **Fontes:** títulos em **Bricolage Grotesque** (`font-display`, `@fontsource-variable/bricolage-grotesque`, nome da família `'Bricolage Grotesque Variable'`, licença OFL; dá personalidade e afasta da cara de streaming conhecido); texto em Inter (`font-sans`, `'Inter Variable'`). A Poppins saiu.
+- **Botões:** arredondados (`rounded-full`, a aplicar nos Passos 5e/5f). Principal em `accent` com texto `accent-ink`; secundário com contorno claro.
 - Ícones do `react-icons` (fa6); nada de emoji.
 
 ### Primeira tela (antes do sorteio)
@@ -175,7 +184,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - À esquerda: etiqueta "Sorteado em {categoria}" com o ícone do gênero, título grande (Bricolage), ano + estrelas + nota `4,3/5`, sinopse (`line-clamp`), botões "Sortear outro" (principal) e um secundário.
 - À direita: o **pôster que gira** (levemente inclinado): frente com a capa, verso com os detalhes; reaproveita o giro 3D já feito (`useToggle`, faces com `backface-hidden`, botão transparente com rótulo `sr-only`, `motion-reduce:transition-none`).
 - Embaixo: **ladrilhos de gênero** ("Que tal outro gênero?"): quadrados com ícone + nome, rolagem horizontal; o selecionado fica em `accent`. Escolhidos no lugar de pílulas (o Matheus achou pílulas batidas; a alternativa "ingressos" foi descartada).
-- O mapa gênero → ícone fica em `constants/` (`Record` com os nomes vindos da API; gênero sem ícone usa um ícone genérico de filme).
+- O mapa gênero → ícone está em `constants/genreIcons.ts` (`GENRE_ICONS: Partial<Record<string, IconType>>`, chaves iguais aos 19 nomes que a API devolve, em minúsculas e com acento) e é lido por `getGenreIcon` (`utils/genreIcon.ts`), que cai em `DEFAULT_GENRE_ICON` (`FaFilm`) para gênero novo. O `Partial` faz o TypeScript exigir esse tratamento do "não encontrado".
 
 ### Regras de design que continuam valendo
 
@@ -203,6 +212,8 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - **`loadAsyncState` em `utils/`:** o `try/catch` de "carregou, deu erro ou foi cancelado" é igual em todos os hooks; cancelamento (`AbortError`) não muda o estado.
 - **`AbortController` nos hooks:** `useCategories` cancela ao desmontar (no `StrictMode` o efeito roda duas vezes). `useMovieDraw` cancela o sorteio anterior a cada clique, para uma resposta atrasada não sobrescrever a mais recente.
 - **Estado inicial em vez de `setState` no efeito:** hooks de carga começam em `loading`.
+- **`useAsyncResource(request)` genérico:** "carregar uma vez ao montar, com cancelamento" é igual para categorias e destaques; `useCategories` e `useHighlights` são uma linha cada, só para dar nome. O `request` precisa ser uma função de módulo (estável): uma função criada dentro do componente mudaria a cada render e o efeito rodaria sem parar.
+- **Destaques com tipos próprios** (`HighlightResponse`/`Highlight` em `types/highlight.ts`, `isHighlightListResponse`, `toHighlights`, `fetchHighlights`), seguindo o mesmo caminho do filme: `unknown` → validação → conversão.
 - **`useMovieDraw` devolve `MovieDrawResult { movie, category }`:** a etiqueta mostra a categoria do filme sorteado, não a selecionada agora.
 - **Categoria selecionada derivada, sem efeito:** `findSelectedCategory` devolve a escolhida ou a primeira da lista.
 - **Enter dentro de um `select` não envia formulário** (envio implícito só vale para campos de texto); conferido no navegador.
@@ -232,6 +243,8 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - **No Tailwind v4, `scale-*`, `rotate-*` e `translate-*` usam as propriedades CSS `scale`, `rotate` e `translate`, não `transform`.** `motion-reduce:transform-none` não cancela um `scale-110`; use `motion-safe:` no efeito. E `transition-none` zera a propriedade animada, não a duração.
 - `text-shadow` não afeta ícones SVG; para brilho em ícone, use `filter: drop-shadow`.
 - Perspectiva 3D: o ponto de fuga padrão é o centro do contêiner; ajuste com `perspective-origin-*`. Linhas finas ao longe geram serrilhado (moiré); apague a parte distante com `mask-image`.
+- **Arquivos restaurados pelo `git checkout` voltam em CRLF** (por causa do `core.autocrlf=true`). Substituições por script que procuram `\n` falham sem erro nesses arquivos; confira o resultado (ou use o editor).
+- A Bricolage variável do Fontsource se chama `'Bricolage Grotesque Variable'`; com o nome sem "Variable", o texto cai na fonte genérica sem erro.
 - **Vite em modo dev pode guardar um arquivo vazio** se ele for lido no meio de uma gravação (aconteceu ao gravar vários arquivos de uma vez pelo terminal): o navegador mostra "does not provide an export named 'default'" num arquivo que está certo. Salvar o arquivo de novo (ou `touch`) resolve.
 - **Tailwind só gera classes escritas por inteiro** no código. Não monte nomes de classe por concatenação parcial.
 - Em valores arbitrários com `calc()`, use `_` onde há espaço (`calc(100%_-_5vw)`).
@@ -262,13 +275,15 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - **Passo 5a:** tokens, animações e utilitários de nota e categoria.
 - **Passo 5b:** componentes da página e primeira versão do card (visual escuro com vermelho, que será substituído).
 
-**Pronto, aguardando commit:**
+- **Passo 5c (backend):** `backdropUrl` em `Filme`, `record Destaque`, `GET /filmes/destaques` e reorganização do `TmdbClient`.
 
-- **Passo 5c (backend):** `backdropUrl` em `Filme`, `record Destaque`, `GET /filmes/destaques` e reorganização do `TmdbClient`. Commitar **só** os arquivos Java e este CLAUDE.md; o protótipo neon do frontend continua fora dos commits.
+**Pronto, aguardando commit (sugestão: dois commits):**
+
+- **Passo 5d-1 (dados):** `backdropUrl` em `MovieResponse`/`Movie`, validador e conversor; tipos, validação, conversão e `fetchHighlights` dos destaques; `useAsyncResource` (com `useCategories` reescrito em cima dele) e `useHighlights`; `GENRE_ICONS` e `getGenreIcon`. `useHighlights` só passa a ser usado no Passo 5e.
+- **Passo 5d-2 (visual):** paleta âmbar com contraste medido, Bricolage Grotesque no lugar da Poppins, `Logo`, `Header` com o título novo, botão de sortear com `accent-ink` e `aria-disabled` no carregamento, etiqueta com ícone do gênero, erro e estrelas nas cores novas.
 
 **Pendente (plano da reescrita):**
 
-- **Passo 5d (base visual):** descartar o neon; paleta âmbar (tokens com contraste medido), Bricolage Grotesque, logo; `backdropUrl` nos tipos/validação/conversão; `fetchHighlights` e hook da parede; mapa gênero → ícone.
 - **Passo 5e (primeira tela):** frase-seletor, "Surpreenda-me", parede de pôsteres lateral (faixa no celular).
 - **Passo 5f (tela do sorteio):** destaque em tela cheia com backdrop, pôster que gira, ladrilhos de gênero, estados de carregamento e erro.
 - **Passo 6:** integração com o Spring: saída do build em `static/`, remoção dos arquivos antigos, `Dockerfile` com etapa Node, teste do `.jar` localmente.
@@ -281,6 +296,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Passo 3: validadores e conversores testados com respostas reais da API e com casos inválidos.
 - Passo 4: `loadAsyncState` testado com a API real: sucesso, erro 500 e requisição cancelada.
 - Passo 5c: `.\mvnw.cmd test` passa (1 teste, contexto do Spring); `/filmes/destaques` devolveu 20 itens com pôster `w342`; `/filmes/sortear` devolveu `backdropUrl` `w1280`.
+- Passo 5d: lint e build passam; página conferida no Edge headless (cores, logo, etiqueta com ícone), fontes Bricolage e Inter carregadas, `/filmes/destaques` chega pelo proxy (20 itens); único erro no console é o `favicon.ico` 404.
 - No protótipo neon foram conferidos no navegador (Edge headless): teclado (Tab, Enter e Espaço no card), foco mantido no botão após o sorteio com `aria-disabled`, `prefers-reduced-motion` e ausência de rolagem lateral no celular. Repetir essas verificações nas telas novas.
 
 ## Git e commits

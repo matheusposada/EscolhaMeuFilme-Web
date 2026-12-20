@@ -2,19 +2,19 @@
 
 @theme {
   --font-sans: 'Inter Variable', sans-serif;
-  --font-display: 'Poppins', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', sans-serif;
 
-  --color-accent: #e50914;
-  --color-accent-hover: #c8070f;
-  --color-background: #0a0a0c;
-  --color-surface: #1a1a1e;
-  --color-field: #0f0f11;
-  --color-border: #2a2a2e;
-  --color-foreground: #f5f5f5;
-  --color-muted: #a3a3a8;
-  --color-disabled: #3a3a3e;
-  --color-danger: #ff8a8a;
-  --color-star: #f5c542;
+  --color-accent: #f5b544;
+  --color-accent-hover: #f8c76c;
+  --color-accent-ink: #1a1203;
+  --color-background: #0d0b09;
+  --color-surface: #1b1712;
+  --color-field: #120f0c;
+  --color-border: #2e2820;
+  --color-foreground: #f3f1ee;
+  --color-muted: #b5b0aa;
+  --color-disabled: #3a342c;
+  --color-danger: #ff9b85;
 
   --animate-card-in: card-in 0.4s ease-out both;
   --animate-panel-in: panel-in 0.5s ease-out 0.35s both;
@@ -35,8 +35,8 @@
 
 @utility bg-glow {
   background:
-    radial-gradient(circle at 15% 20%, color-mix(in srgb, var(--color-accent) 15%, transparent), transparent 40%),
-    radial-gradient(circle at 85% 80%, rgb(120 40 200 / 0.12), transparent 45%);
+    radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 45%),
+    radial-gradient(circle at 90% 100%, rgb(122 77 255 / 0.1), transparent 45%);
 }
 
 @layer base {

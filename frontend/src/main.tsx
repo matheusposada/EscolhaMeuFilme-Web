@@ -1,5 +1,5 @@
 import '@fontsource-variable/inter'
-import '@fontsource/poppins/700.css'
+import '@fontsource-variable/bricolage-grotesque'
 import './index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

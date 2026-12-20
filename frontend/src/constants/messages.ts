@@ -1,6 +1,7 @@
 export const UI_TEXT = {
-  title: 'Escolha Meu Filme',
-  subtitle: 'Não sabe o que assistir? A gente escolhe por você.',
+  brandName: 'escolha meu filme',
+  headline: 'Não sabe o que assistir?',
+  subtitle: 'A gente sorteia um filme bem avaliado pra você.',
   categoryLabel: 'Categoria',
   loadingCategories: 'Carregando categorias...',
   drawButton: 'Recomendar filme',

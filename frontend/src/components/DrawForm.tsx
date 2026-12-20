@@ -22,6 +22,9 @@ function DrawForm({
 }: DrawFormProps): ReactElement {
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
+    if (isDrawing) {
+      return
+    }
     onSubmit()
   }
 
