@@ -1,0 +1,237 @@
+# Escolha Meu Filme (Web)
+
+Contexto do projeto para o Claude Code. Leia este arquivo inteiro antes de qualquer alteração.
+
+## Visão geral
+
+Aplicação web que recomenda um filme aleatório da categoria (gênero) escolhida, usando a API do TMDB. O backend é **Java + Spring Boot** e expõe uma API REST; o frontend hoje é HTML/CSS/JS puro em `src/main/resources/static/`. O trabalho atual é a **reescrita do frontend** para **React + TypeScript + Tailwind CSS**. O backend continua em Spring Boot e só muda se a reescrita exigir (e com explicação).
+
+- A versão antiga do frontend será preservada na tag Git `v1-vanilla`.
+- A reescrita acontece na branch `feat/react-rewrite`. A `main` só recebe o resultado no final.
+- O conteúdo exibido (textos do site) é em **português do Brasil**.
+- O projeto já está publicado no **Render** (plano gratuito, via `Dockerfile`): a primeira visita demora porque o serviço "acorda".
+- Começou como app de terminal em Java puro (repositório `EscolhaMeuFilme`); este é o "Nível 4" do roadmap do README.
+
+## Como trabalhar neste projeto
+
+O Matheus está construindo o projeto **passo a passo, para aprender**. Ele faz os commits e quer entender cada decisão. Por isso:
+
+1. **Explique o porquê** de cada decisão técnica, em português, de forma curta e concreta. Não entregue só o código.
+2. **Trabalhe em passos pequenos.** Um passo = um tema coerente = um ou dois commits. Não adiante passos futuros sem ele pedir.
+3. **Não faça commit nem push por conta própria.** Prepare as alterações, sugira a mensagem de commit e deixe ele commitar.
+4. Antes de dar um passo como pronto, rode `npm run lint` e `npm run build` (na pasta `frontend/`). Se o passo mexer no backend, rode também os testes do Maven. Se algo falhar, corrija ou avise.
+5. Quando uma regra de qualidade (abaixo) entrar em conflito com uma solução rápida, siga a regra e explique.
+6. Se encontrar algo nos passos anteriores que viole as regras, **aponte e proponha a correção** em vez de ignorar.
+
+## Stack e comandos
+
+**Backend (já existe):** Java 17 (`java.version` no `pom.xml` e imagens do `Dockerfile`; o README diz "Java 25", corrigir no passo do README), Spring Boot 4 (`spring-boot-starter-webmvc`), Maven (wrapper `mvnw`), Gson para ler o JSON do TMDB.
+
+**Frontend (a criar, em `frontend/`):** Vite, React 19, TypeScript (`"strict": true` explícito nos dois `tsconfig`), Tailwind CSS v4 (plugin `@tailwindcss/vite`), `react-icons`.
+
+- Sem roteador, sem biblioteca de estado, sem biblioteca de requisições, sem biblioteca de animação: é uma página única com duas chamadas à API.
+
+```bash
+# Backend (na raiz do projeto)
+.\mvnw.cmd spring-boot:run   # sobe a API em http://localhost:8081
+.\mvnw.cmd test              # testes
+
+# Frontend (na pasta frontend/)
+npm install
+npm run dev           # servidor de desenvolvimento (Vite), repassa /filmes para a API
+npm run lint          # ESLint
+npm run build         # tsc + vite build; precisa passar antes de cada commit
+npm run format        # Prettier: formata o projeto
+npm run format:check  # Prettier: só confere (usar no CI)
+```
+
+Para rodar localmente, a API precisa de `src/main/resources/application-secrets.properties` com `tmdb.api.key=...` (não versionado; há um `.example`). No Render, a chave vem de variável de ambiente.
+
+O Matheus usa **Windows** (cmd/PowerShell). Evite comandos só de Unix nas instruções (`rm`, `cp`, `&&` encadeado em alguns terminais); ofereça a versão para Windows (`Copy-Item`, `Remove-Item`, `.\mvnw.cmd`).
+
+## Estrutura de pastas
+
+Backend (atual):
+
+```
+src/main/java/projeto/filme/EscolhaMeuFilme/
+  EscolhaMeuFilmeApplication.java   Classe principal do Spring Boot
+  FilmeController.java              Endpoints REST (/filmes/...)
+  TmdbClient.java                   Chamadas ao TMDB e conversão do JSON
+  Filme.java                        Modelo de um filme
+src/main/resources/
+  application.properties            Porta (${PORT:8081}) e inclusão do profile "secrets"
+  application-secrets.properties    API key (não versionado)
+  static/                           Frontend antigo (index.html, style.css, script.js); vira saída do build do React
+```
+
+Frontend (planejado):
+
+```
+frontend/
+  src/
+    components/   Componentes de interface (um por arquivo, export default)
+    constants/    Constantes compartilhadas (endpoints, textos de interface, estilos de botão)
+    hooks/        Hooks de comportamento, um por responsabilidade
+    services/     Acesso à API (fetch, validação e conversão das respostas)
+    types/        Tipos e interfaces dos dados (Movie, respostas da API)
+    utils/        Funções puras e pequenas, sem React
+    index.css     Tailwind + @theme (tokens)
+    App.tsx       Composição da página
+    main.tsx
+  public/         Arquivos servidos na raiz (favicon)
+```
+
+Arquivos existentes até agora no frontend React: nenhum (atualize esta lista a cada passo).
+
+## Regras de qualidade (definidas pelo Matheus, obrigatórias)
+
+1. Código organizado em módulos e componentes reutilizáveis.
+2. Boas práticas de clareza, legibilidade e organização.
+3. Todas as variáveis, funções e componentes tipados (retorno de componente: `ReactElement`; de função: tipo explícito).
+4. Interfaces e tipos personalizados para representar os dados.
+5. Nomes claros, descritivos e padronizados.
+6. Cada função tem uma única responsabilidade.
+7. Evitar funções longas e lógica aninhada: **no máximo dois níveis de aninhamento**.
+8. Módulos com responsabilidades bem definidas.
+9. Reutilização por funções utilitárias, sem repetição de código.
+10. Sem funções não utilizadas e sem `console.log` ou mensagens de depuração.
+11. Sem comentários que não sejam essenciais. Comente apenas um **porquê** que o código não mostra.
+12. Evitar `any`. Se usar `unknown`, valide ou converta explicitamente antes de usar.
+
+Aplicação prática:
+
+- Lógica de estado/efeito vai para `hooks/`; acesso à API vai para `services/`; cálculo puro vai para `utils/`; o componente só desenha.
+- Números mágicos viram constantes nomeadas (`SCREAMING_SNAKE_CASE`).
+- Props de todo componente têm `interface NomeDoComponenteProps`.
+- O ESLint deve barrar `any` e `console` (`no-console: 'error'`); o `tsconfig` barra variável e parâmetro não usados.
+- `response.json()` devolve `any`: trate o resultado como `unknown` e valide com funções de verificação de tipo (`isMovieResponse`) antes de usar (regra 12).
+- As regras valem também para o Java quando o backend for alterado (métodos curtos, uma responsabilidade, sem código morto).
+
+## Convenções de nomes e idioma
+
+- **Identificadores do frontend em inglês** (variáveis, funções, componentes, campos de tipos). **Conteúdo exibido em português** (textos, `aria-label`, `alt`).
+  - Certo: `selectedCategory`, `isLoading`, `label: 'Categoria'`.
+  - Errado: `categoriaSelecionada`, `carregando`.
+- **O backend usa identificadores em português** (`Filme`, `titulo`, `buscarGeneros`) e o JSON da API também (`titulo`, `dataLancamento`, `nota`, `sinopse`, `posterUrl`). Não renomeie o backend sem o Matheus pedir. No frontend, o tipo da resposta (`MovieResponse`) espelha os campos em português, e um único conversor em `services/` o transforma no tipo usado pela interface (`Movie { title, releaseDate, rating, overview, posterUrl }`). Nenhum componente lê campo em português.
+- Componentes e arquivos de componente: `PascalCase`. Hooks: `useAlgo`. Utilitários: `camelCase` com verbo (`formatRating`, `capitalizeFirstLetter`). Booleanos: prefixo `is`/`has`. Handlers: `handleAlgo`; props de callback: `onAlgo`.
+- Um componente por arquivo, `export default`. Tipos dos dados ficam em `types/`; o tipo de uma constante de interface fica junto da constante em `constants/`.
+- Arquivos que exportam componentes **não** exportam constantes ou funções (regra `react-refresh/only-export-components`). Constantes compartilhadas vão para `constants/`.
+- **Sem emoji** no README nem em outros documentos do projeto (pedido do Matheus). No site, ícones vêm do `react-icons`, nunca de emoji (o frontend atual usa emoji no título e na nota; a reescrita troca por ícones).
+
+## API consumida pelo frontend
+
+Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (`/filmes/...`), centralizados em `constants/`.
+
+| Método | Endpoint                           | Resposta                                                                    |
+| ------ | ---------------------------------- | --------------------------------------------------------------------------- |
+| GET    | `/filmes/categorias`               | Objeto `{ "nome do gênero em minúsculas": idDoGenero }` (ordem não garantida) |
+| GET    | `/filmes/sortear?categoria={nome}` | `{ titulo, dataLancamento, nota, sinopse, posterUrl }`                       |
+
+- `dataLancamento`, `sinopse` e `posterUrl` podem vir `null` ou vazios: a interface mostra "Ano desconhecido", "Sinopse não disponível." e esconde o pôster.
+- Categoria inválida ou sem filmes gera `RuntimeException` no backend, ou seja, HTTP 500 sem corpo útil. O frontend mostra uma mensagem genérica; não tente ler texto de erro do corpo.
+- Os nomes das categorias vêm em minúsculas e com acento/espaço ("ficção científica"); o frontend ordena e capitaliza só para exibir, e envia o valor original.
+
+## Design
+
+O visual atual é escuro, com vermelho de destaque, cards arredondados e brilhos radiais no fundo. A reescrita mantém essa identidade (pode refinar, mas mudanças grandes de visual são decisão do Matheus).
+
+**Tokens** (a definir em `@theme` no `frontend/src/index.css`, a partir das variáveis do `style.css` atual):
+
+| Token            | Valor     | Uso                                   |
+| ---------------- | --------- | ------------------------------------- |
+| `accent`         | `#e50914` | botão principal, foco, destaques      |
+| `accent-hover`   | `#f6121d` | hover do botão                        |
+| `background`     | `#0a0a0c` | fundo da página                       |
+| `surface`        | `#1a1a1e` | cards                                 |
+| `field`          | `#0f0f11` | fundo do select                       |
+| `border`         | `#2a2a2e` | bordas de cards e campos              |
+| `text-secondary` | `#a3a3a8` | rótulos, ano, subtítulo               |
+
+- Os nomes acima são sugestão; confirme com o Matheus no passo do Tailwind. Confira o contraste dos textos numericamente (mínimo 4,5:1 em texto pequeno).
+- Fontes: hoje vêm do Google Fonts (Poppins 400/600/700 para títulos, Inter 400/500/600 para texto). Na reescrita, **hospedar no próprio site com Fontsource** e importar só os pesos usados. A Inter variável do Fontsource se chama `'Inter Variable'`.
+- Layout: coluna central de até 900px; card de controles (select + botão) e, abaixo, o card do filme centralizado. Abaixo de 700px o card de controles empilha select e botão.
+- Movimento: as animações de entrada do card do filme usam `motion-reduce:animate-none`; o zoom do pôster no hover usa `motion-reduce:transform-none`.
+
+### Card do filme (`MovieCard`, Passo 5)
+
+Inspirado, sem cópia, num card de referência de filmes (pôster em tela cheia com painel de vidro por cima). Decidido pelo Matheus: feito só na reescrita em React (o front antigo não muda), só com os dados que a API já devolve e com os detalhes subindo sozinhos.
+
+- **Formato:** o pôster ocupa o card inteiro, proporção 2:3 (`aspect-[2/3]`, a mesma dos pôsteres do TMDB), largura máxima de cerca de 325px e `w-full` no celular. Cantos bem arredondados (`rounded-2xl`), `overflow-hidden` e sombra.
+- **Painel de detalhes:** fica na parte de baixo, sobre o pôster, com fundo escuro translúcido e desfoque (`bg-black/65 backdrop-blur-lg`), texto branco.
+- **Conteúdo do painel, em ordem:**
+  - título (`h2`, negrito);
+  - ano, mais apagado ("Ano desconhecido" sem data);
+  - nota em 5 estrelas e o número ao lado no formato `3,9/5`;
+  - a categoria escolhida como etiqueta em pílula (contorno `accent`);
+  - sinopse com `line-clamp` para não passar do card ("Sinopse não disponível." quando vazia).
+  - Sem duração, classificação indicativa, vários gêneros nem elenco: a API não devolve esses dados, e buscá-los exigiria mais chamadas ao TMDB (sorteio mais lento no Render gratuito).
+- **Entrada:** o card aparece (fade + sobe um pouco) com o pôster, e logo depois o painel desliza de baixo para cima (animação com atraso). Não depende de hover, então funciona no celular e no teclado. Ao sortear outro filme, as animações rodam de novo (usar `key` com o título no componente).
+- **Hover:** só um detalhe extra: o pôster dá um leve zoom (`group-hover:scale-110` com `transition-transform`).
+- **Estrelas:** a nota do TMDB vai de 0 a 10 e vira 0 a 5, arredondada para meia estrela. O cálculo fica em `utils/` (ex.: `toStarRating`), com constantes nomeadas (`MAX_TMDB_RATING = 10`, `STAR_COUNT = 5`). Os ícones vêm do `react-icons` (estrela cheia, meia e vazia), em dourado; as estrelas são `aria-hidden` e o texto acessível diz "Nota 3,9 de 5". O número é formatado com `Intl.NumberFormat('pt-BR')`, não com `toFixed`, para usar vírgula.
+- **Sem pôster:** como o card é o pôster, em vez de escondê-lo mostrar um fundo `surface` com um ícone de filme centralizado (`aria-hidden`).
+- **Imagem:** `alt` com o título do filme, `object-cover`, `loading` padrão (é o conteúdo principal, não deve ser adiado).
+- Acessibilidade: `label` ligado ao `select`; botão desabilitado durante o carregamento com texto "Recomendando..."; mensagem de erro em região `role="alert"`; `alt` do pôster com o título do filme; decoração com `aria-hidden`.
+
+## Decisões propostas (confirmar com o Matheus no passo correspondente)
+
+- **Frontend em `frontend/`, no mesmo repositório:** um deploy só, e a API e a página continuam na mesma origem.
+- **Mesma origem, sem CORS:** em desenvolvimento, o `server.proxy` do Vite repassa `/filmes` para `http://localhost:8081`; em produção, o Spring serve o build do React. Assim o backend não precisa de configuração de CORS.
+- **Build do React servido pelo Spring:** o `vite build` gera os arquivos em `src/main/resources/static/` (que passa a ser saída gerada e entra no `.gitignore`), e o `Dockerfile` ganha uma etapa Node que roda `npm ci` e `npm run build` antes do Maven. Alternativa a avaliar: `frontend-maven-plugin`.
+- **Sem biblioteca de requisições:** são duas chamadas; `fetch` em `services/` + hooks (`useCategories`, `useMovieDraw`) bastam. Usar `AbortController` para não atualizar estado de componente desmontado.
+- **Validação da resposta da API no frontend:** o TypeScript não verifica dados que chegam pela rede.
+- **Vite, não Create React App:** CRA foi descontinuado; Vite é o padrão atual.
+- **Tailwind v4, configuração em CSS:** sem `tailwind.config.js`; tokens no `@theme`.
+
+## Armadilhas conhecidas
+
+- **O `script.js` atual não codifica a categoria na URL** (`?categoria=${categoria}`). Na reescrita, use `encodeURIComponent` (ou `URLSearchParams`): "ficção científica" tem espaço e acento.
+- O `TmdbClient` faz 3 requisições ao TMDB por sorteio e busca os gêneros de novo a cada chamada; no plano gratuito do Render, a primeira resposta pode levar dezenas de segundos. A interface precisa de estado de carregamento claro.
+- O `Dockerfile` expõe 8080, mas a porta real vem de `PORT` (`server.port=${PORT:8081}`); o Render define `PORT`.
+- No `MovieCard`, `transition` sem sufixo anima todas as propriedades; use `transition-transform` no zoom do pôster. A sinopse precisa de `line-clamp`, senão sinopses longas empurram o painel para fora do card (que tem `overflow-hidden`).
+- **Tailwind só gera classes escritas por inteiro** no código. Não monte nomes de classe por concatenação parcial.
+- Em valores arbitrários com `calc()`, use `_` onde há espaço (`calc(100%_-_5vw)`).
+- Tailwind v4 renomeou `bg-gradient-to-*` para `bg-linear-to-*`, e os gradientes radiais são `bg-radial-*`.
+- Camadas decorativas com `position: absolute`/`fixed` precisam de `pointer-events-none` para não bloquear cliques.
+- O `prettier-plugin-tailwindcss` só ordena classes escritas em `className`; strings em constantes não são ordenadas.
+- O Git do Matheus usa `core.autocrlf=true`. O `.gitattributes` atual só cobre `mvnw` e `*.cmd`; ao configurar o Prettier, acrescentar `eol=lf` para os arquivos do frontend, senão o `format:check` falha.
+- O `.gitignore` atual ignora `/dist/` só na raiz; acrescentar `frontend/node_modules/` e `frontend/dist/` (ou um `.gitignore` dentro de `frontend/`).
+- Em Markdown, "8.1." não é marcador de lista: o Prettier junta a linha ao item anterior. Use listas com `-`.
+- Windows: o shell do Matheus pode não expandir `{a,b,c}` nem ter `rm`.
+
+## Estado atual
+
+**Concluído e commitado pelo Matheus (antes da reescrita):**
+
+- Backend Spring Boot com `/filmes/categorias` e `/filmes/sortear`
+- Interface web em HTML/CSS/JS puro
+- README
+- Preparação do deploy no Render (`Dockerfile`, porta via `PORT`)
+
+**Pendente (plano da reescrita):**
+
+- **Passo 0:** criar a tag `v1-vanilla` na `main` atual e a branch `feat/react-rewrite`.
+- **Passo 1:** base Vite + React + TypeScript em `frontend/`, `strict`, ESLint (`no-explicit-any`, `no-console`), proxy de `/filmes` para a API, `.gitignore`.
+- **Passo 2:** Tailwind v4, tokens de tema e fontes com Fontsource.
+- **Passo 3:** tipos (`MovieResponse`, `Movie`, `CategoryMap`), validação e conversão, `services/` com as duas chamadas e os endpoints em `constants/`.
+- **Passo 4:** hooks `useCategories` e `useMovieDraw` (carregamento, erro, cancelamento).
+- **Passo 5:** componentes (cabeçalho, seletor de categoria, botão, `MovieCard` conforme a seção "Card do filme", mensagem de erro, fundo) e `App`.
+- **Passo 6:** integração com o Spring: saída do build em `static/`, remoção dos arquivos antigos, `Dockerfile` com etapa Node, teste do `.jar` localmente.
+- **Passo 7:** acabamento: Prettier, `.editorconfig`, `.gitattributes`, revisão no navegador (responsivo, teclado, Lighthouse), favicon, README atualizado (sem emoji, stack nova, como rodar os dois lados).
+- **Passo 8:** deploy no Render a partir da `main` e conferência em produção.
+
+**Verificação:** nada do frontend React existe ainda.
+
+## Git e commits
+
+- Padrão **Conventional Commits** em português: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `style:`.
+- Exemplos: `chore: cria base do frontend com Vite e React`, `feat: adiciona card do filme recomendado`.
+- Cada commit deixa o projeto em estado que compila (`npm run build` passa e o Maven compila).
+- Separar infraestrutura (hooks, utilitários, serviços, componentes base) da funcionalidade que a usa, em commits distintos.
+- Não reescrever histórico já enviado (`push --force`) sem o Matheus pedir.
+
+## Questões em aberto
+
+- Mantém o visual atual (escuro com vermelho) ou aproveita a reescrita para um visual novo?
+- Build do React: etapa Node no `Dockerfile` ou `frontend-maven-plugin`?
+- Vale ajustar o backend junto (cache dos gêneros, resposta 404 em vez de 500 para categoria inválida) ou fica para depois da reescrita?
