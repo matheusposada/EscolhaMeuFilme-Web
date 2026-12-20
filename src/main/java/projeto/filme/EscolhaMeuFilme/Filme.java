@@ -6,13 +6,15 @@ public class Filme {
     private final double nota;
     private final String sinopse;
     private final String posterUrl;
+    private final String backdropUrl;
 
-    public Filme(String titulo, String dataLancamento, double nota, String sinopse, String posterUrl) {
+    public Filme(String titulo, String dataLancamento, double nota, String sinopse, String posterUrl, String backdropUrl) {
         this.titulo = titulo;
         this.dataLancamento = dataLancamento;
         this.nota = nota;
         this.sinopse = sinopse;
         this.posterUrl = posterUrl;
+        this.backdropUrl = backdropUrl;
     }
 
     public String getTitulo() {
@@ -33,6 +35,10 @@ public class Filme {
 
     public String getPosterUrl() {
         return posterUrl;
+    }
+
+    public String getBackdropUrl() {
+        return backdropUrl;
     }
 
     @Override

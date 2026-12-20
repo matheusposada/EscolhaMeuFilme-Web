@@ -21,6 +21,11 @@ public class FilmeController {
         return tmdbClient.buscarGeneros();
     }
 
+    @GetMapping("/destaques")
+    public List<Destaque> listarDestaques() {
+        return tmdbClient.buscarDestaques();
+    }
+
     @GetMapping("/sortear")
     public Filme sortearFilme(@RequestParam String categoria) {
         Map<String, Integer> generos = tmdbClient.buscarGeneros();

@@ -15,7 +15,12 @@ import java.util.*;
 @Service
 public class TmdbClient {
 
-    private static final String IMAGEM_BASE_URL = "https://image.tmdb.org/t/p/w500";
+    private static final String API_BASE_URL = "https://api.themoviedb.org/3";
+    private static final String POSTER_BASE_URL = "https://image.tmdb.org/t/p/w500";
+    private static final String POSTER_PEQUENO_BASE_URL = "https://image.tmdb.org/t/p/w342";
+    private static final String BACKDROP_BASE_URL = "https://image.tmdb.org/t/p/w1280";
+    private static final int PAGINAS_POR_GENERO = 3;
+
     private final HttpClient client = HttpClient.newHttpClient();
     private final String apiKey;
 
@@ -24,7 +29,7 @@ public class TmdbClient {
     }
 
     public Map<String, Integer> buscarGeneros() {
-        String url = "https://api.themoviedb.org/3/genre/movie/list?api_key=" + apiKey + "&language=pt-BR";
+        String url = API_BASE_URL + "/genre/movie/list?api_key=" + apiKey + "&language=pt-BR";
         String corpo = fazerRequisicao(url);
 
         JsonObject json = JsonParser.parseString(corpo).getAsJsonObject();
@@ -42,47 +47,70 @@ public class TmdbClient {
 
     public List<Filme> buscarFilmesPorGenero(int idGenero) {
         List<Filme> filmes = new ArrayList<>();
+        for (int pagina = 1; pagina <= PAGINAS_POR_GENERO; pagina++) {
+            filmes.addAll(buscarFilmesDaPagina(idGenero, pagina));
+        }
+        return filmes;
+    }
 
-        for (int pagina = 1; pagina <= 3; pagina++) {
-            String url = "https://api.themoviedb.org/3/discover/movie?api_key=" + apiKey
-                    + "&language=pt-BR"
-                    + "&with_genres=" + idGenero
-                    + "&sort_by=popularity.desc"
-                    + "&vote_count.gte=100"
-                    + "&page=" + pagina;
+    public List<Destaque> buscarDestaques() {
+        String url = API_BASE_URL + "/trending/movie/week?api_key=" + apiKey + "&language=pt-BR";
 
-            String corpo = fazerRequisicao(url);
-            JsonObject json = JsonParser.parseString(corpo).getAsJsonObject();
-            JsonArray resultados = json.getAsJsonArray("results");
-
-            for (JsonElement el : resultados) {
-                JsonObject filmeJson = el.getAsJsonObject();
-                String titulo = filmeJson.get("title").getAsString();
-
-                if (pareceTerCaracteresNaoLatinos(titulo)) {
-                    continue;
-                }
-
-                String dataLancamento = filmeJson.has("release_date")
-                        ? filmeJson.get("release_date").getAsString()
-                        : null;
-                double nota = filmeJson.has("vote_average")
-                        ? filmeJson.get("vote_average").getAsDouble()
-                        : 0.0;
-                String sinopse = filmeJson.has("overview")
-                        ? filmeJson.get("overview").getAsString()
-                        : null;
-                String posterPath = filmeJson.has("poster_path") && !filmeJson.get("poster_path").isJsonNull()
-                        ? filmeJson.get("poster_path").getAsString()
-                        : null;
-
-                String posterUrl = posterPath != null ? IMAGEM_BASE_URL + posterPath : null;
-
-                filmes.add(new Filme(titulo, dataLancamento, nota, sinopse, posterUrl));
+        List<Destaque> destaques = new ArrayList<>();
+        for (JsonElement el : buscarResultados(url)) {
+            JsonObject filmeJson = el.getAsJsonObject();
+            String posterPath = lerTextoOuNulo(filmeJson, "poster_path");
+            if (posterPath != null) {
+                destaques.add(new Destaque(filmeJson.get("title").getAsString(), POSTER_PEQUENO_BASE_URL + posterPath));
             }
         }
+        return destaques;
+    }
 
+    private List<Filme> buscarFilmesDaPagina(int idGenero, int pagina) {
+        String url = API_BASE_URL + "/discover/movie?api_key=" + apiKey
+                + "&language=pt-BR"
+                + "&with_genres=" + idGenero
+                + "&sort_by=popularity.desc"
+                + "&vote_count.gte=100"
+                + "&page=" + pagina;
+
+        List<Filme> filmes = new ArrayList<>();
+        for (JsonElement el : buscarResultados(url)) {
+            JsonObject filmeJson = el.getAsJsonObject();
+            if (!pareceTerCaracteresNaoLatinos(filmeJson.get("title").getAsString())) {
+                filmes.add(converterFilme(filmeJson));
+            }
+        }
         return filmes;
+    }
+
+    private Filme converterFilme(JsonObject filmeJson) {
+        double nota = filmeJson.has("vote_average")
+                ? filmeJson.get("vote_average").getAsDouble()
+                : 0.0;
+
+        return new Filme(
+                filmeJson.get("title").getAsString(),
+                lerTextoOuNulo(filmeJson, "release_date"),
+                nota,
+                lerTextoOuNulo(filmeJson, "overview"),
+                montarUrlImagem(POSTER_BASE_URL, lerTextoOuNulo(filmeJson, "poster_path")),
+                montarUrlImagem(BACKDROP_BASE_URL, lerTextoOuNulo(filmeJson, "backdrop_path")));
+    }
+
+    private JsonArray buscarResultados(String url) {
+        String corpo = fazerRequisicao(url);
+        return JsonParser.parseString(corpo).getAsJsonObject().getAsJsonArray("results");
+    }
+
+    private String lerTextoOuNulo(JsonObject json, String campo) {
+        JsonElement valor = json.get(campo);
+        return valor == null || valor.isJsonNull() ? null : valor.getAsString();
+    }
+
+    private String montarUrlImagem(String baseUrl, String caminho) {
+        return caminho == null ? null : baseUrl + caminho;
     }
 
     private boolean pareceTerCaracteresNaoLatinos(String titulo) {
