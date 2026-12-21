@@ -68,6 +68,7 @@ src/main/java/projeto/filme/EscolhaMeuFilme/
   DetalhesFilme.java                Record (duracaoMinutos, diretores, elenco, streamings, ondeAssistirUrl)
   Ator.java                         Record (nome, personagem, fotoUrl)
   Streaming.java                    Record (id, nome, logoUrl)
+  ConfiguracaoWeb.java              Cache de um ano para /assets/** (arquivos com hash do Vite)
 src/main/resources/
   application.properties            Porta (${PORT:8081}) e inclusão do profile "secrets"
   application-secrets.properties    API key (não versionado)
@@ -212,6 +213,9 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - **`.dockerignore`:** tira da imagem `application-secrets.properties` (antes, um `docker build` local copiava a chave para dentro da imagem), `target/`, `static/` e `node_modules/`.
 - **Favicon = logo (Passo 7b):** `favicon.svg` com o quadrado `accent` (cantos na mesma proporção do `Logo`) e a claquete em `accent-ink`, legível em 16 px. O desenho da claquete é do Font Awesome Free (CC BY 4.0): o crédito fica num comentário dentro do SVG, porque o arquivo é usado fora do `react-icons`. `apple-touch-icon.png` (180×180, sem cantos transparentes, porque o iOS arredonda sozinho) foi gerado do SVG pelo Edge headless; para refazer, renderize o SVG em 180×180 sem o `rx`.
 - **Metadados no `index.html`:** `description`, `theme-color` (`#0d0b09`, repetido do token `background`, porque o HTML não lê o CSS; mudou um, mude o outro) e Open Graph básico (`og:type`, `og:locale`, `og:site_name`, `og:title`, `og:description`). Ainda **sem `og:image` e `og:url`**: precisam do endereço absoluto do Render.
+- **Cache só nos arquivos com hash (Passo 7c):** o Vite muda o nome de cada arquivo de `/assets` quando o conteúdo muda, então eles podem ficar um ano no navegador (`immutable`). O `index.html` fica sem cache longo: é ele que aponta para os nomes novos depois de um deploy. Por isso uma classe (`ConfiguracaoWeb`) e não a propriedade `spring.web.resources.cache`, que valeria para tudo.
+- **`preconnect` para `image.tmdb.org`:** o maior elemento da primeira tela (LCP) é um pôster da parede, que só começa a baixar depois do JS e de `/filmes/destaques`; abrir a conexão com o servidor de imagens antes economiza DNS e TLS. Sem `crossorigin`, porque `<img>` não usa CORS.
+- **LCP no celular continua perto de 5 s no Lighthouse (simulado):** o pôster depende do JS e da API, em sequência. Pré-carregar não dá (o endereço só é conhecido depois da API), e a parede é decorativa. Aceito por ora; no Render, a espera do serviço "acordando" pesa muito mais.
 - **Mesma origem, sem CORS:** em desenvolvimento, o `server.proxy` do Vite repassa `/filmes` para `http://localhost:8081`; em produção, o Spring serve o build do React.
 - **Sem biblioteca de requisições:** são três chamadas; `fetch` em `services/` + hooks bastam. `AbortController` cancela requisições obsoletas.
 - **Validação da resposta da API no frontend:** o TypeScript não verifica dados que chegam pela rede. `fetchJson` devolve `unknown`; os type guards (`isMovieResponse`, `isCategoryResponse`) confirmam o formato, e só então os conversores (`toMovie`, `toCategories`) montam os tipos da interface. Formato inesperado vira `Error`, tratado como qualquer falha de rede.
@@ -289,6 +293,8 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - O `.gitignore` da raiz ignora `/dist/` só na raiz; quem cobre `node_modules` e `dist` do front é o `frontend/.gitignore`. Não apague esse arquivo.
 - Em Markdown, "8.1." não é marcador de lista: o Prettier junta a linha ao item anterior. Use listas com `-`.
 - Windows: o shell do Matheus pode não expandir `{a,b,c}` nem ter `rm`.
+- Windows: com o `.jar` rodando, o `mvnw package` falha ("Unable to rename ... .jar"): pare o `java -jar` antes de empacotar.
+- **Lighthouse com Edge:** o `--chrome-path` é ignorado ("No Chrome installations found"). Abra o Edge pelo `puppeteer-core` com `--remote-debugging-port` e passe a porta para a API do Lighthouse; para a tela do filme, use `startFlow` + `snapshot` depois do sorteio. Meça contra o `.jar`, nunca contra o `npm run dev`.
 
 ## Estado atual
 
@@ -334,13 +340,17 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 - **Passo 7a (formatação):** Prettier 3 com `prettier-plugin-tailwindcss` (`.prettierrc.json`: sem ponto e vírgula, aspas simples, `printWidth` 120, `trailingComma: all`, LF, `tailwindStylesheet` apontando para `src/index.css`, exigido pelo plugin no Tailwind v4), `.prettierignore` (`dist`, `package-lock.json`), scripts `format`/`format:check`, `.editorconfig` na raiz (2 espaços e LF no frontend, 4 espaços no Java), `.gitattributes` com LF para `frontend/**`; 14 arquivos reformatados (ordem de classes, quebras de linha).
 
+- **Passo 7b (favicon e metadados):** `public/favicon.svg`, `public/apple-touch-icon.png`, links no `index.html`, `theme-color`, Open Graph básico e `description` que menciona os streamings.
+
 **Pronto, aguardando commit:**
 
-- **Passo 7b (favicon e metadados):** `public/favicon.svg`, `public/apple-touch-icon.png`, links no `index.html`, `theme-color`, Open Graph básico e `description` que menciona os streamings.
+- **Passo 7c (revisão e desempenho), em dois commits:**
+  - backend: `ConfiguracaoWeb` com `Cache-Control: max-age=31536000, public, immutable` só em `/assets/**`;
+  - frontend: `<link rel="preconnect" href="https://image.tmdb.org">` no `index.html`.
 
 **Pendente (plano da reescrita):**
 
-- **Passo 7 (restante):** 7b: `og:image` (imagem de prévia 1200×630) e `og:url` quando o endereço do Render for confirmado; 7c revisão no navegador (responsivo, teclado, Lighthouse); 7d README atualizado (sem emoji, stack nova, como rodar os dois lados, Java 17, link do Render).
+- **Passo 7 (restante):** 7d: `og:image` (imagem de prévia 1200×630) e `og:url` com o endereço do Render (https://escolha-meu-filme.onrender.com/); README atualizado (sem emoji, stack nova, como rodar os dois lados, Java 17, link do Render).
 - **Passo 8:** deploy no Render a partir da `main` e conferência em produção.
 
 **Verificação:**
@@ -357,6 +367,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Passo 6: `npm run build` grava em `static/` e o Git ignora; `.\mvnw.cmd package` passa e o `.jar` contém `static/index.html` e `assets/`; o `.jar` na porta 8082 serviu `/` (text/html), os assets e `/filmes/streamings`, e o teste completo do filtro passou contra ele sem erros no console. Lockfile tem os binários `linux-x64-musl` (rolldown, Tailwind, lightningcss, oxlint) para o `npm ci` no Alpine. **`docker build` ainda não testado** (Docker Desktop estava fechado).
 - Passo 6b: `.\mvnw.cmd test` passa; com "documentário" no Claro video (4 filmes), os 4 primeiros sorteios saíram diferentes e, depois de esgotar, 6 sorteios seguidos sem repetir o anterior; no navegador, 12 "Sortear outro" em animação deram 12 filmes distintos, com `excluir` crescendo de 0 a 11. Nos testes automáticos, o `StreamingDialog` fica sempre na página e também tem `aria-pressed`: não use `[aria-pressed]` para saber se a tela do filme apareceu.
 - Passo 7a: `npm run format:check`, `npm run lint` e `npm run build` passam; nenhum arquivo do frontend está em CRLF no índice do Git.
+- Passo 7c: Lighthouse contra o `.jar` (porta 8082, build de produção): primeira tela com acessibilidade, boas práticas e SEO 100 no celular e no computador; desempenho 82 no celular (LCP 4,9 s; antes 80 e 5,5 s) e 93 a 98 no computador; CLS abaixo de 0,04; tela do filme (snapshot depois do sorteio, 390×844 e 1280×800) com acessibilidade e boas práticas 100. `Cache-Control` conferido: `/assets/*` com um ano, `/` sem. Teclado: 3 Tabs até "Sortear filme", Enter sorteia, foco vai ao título, todos os 27 itens da tela do filme mostram o anel e ficam visíveis, ordem igual à visual. Sem rolagem lateral em 320, 768, 1024 e 1920; sem erros no console. `.\mvnw.cmd test` passa.
 - Passo 7b: `/favicon.svg` e `/apple-touch-icon.png` respondem 200 no Vite (5173) e no Spring (8081); nenhuma resposta com erro nem erro no console (o 404 do `favicon.ico` sumiu); format:check, lint e build passam.
 - No protótipo neon foram conferidos no navegador (Edge headless): teclado (Tab, Enter e Espaço no card), foco mantido no botão após o sorteio com `aria-disabled`, `prefers-reduced-motion` e ausência de rolagem lateral no celular. Repetir essas verificações nas telas novas.
 
