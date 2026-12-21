@@ -384,6 +384,8 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 ## Questões em aberto
 
+- **Servidor dormindo no Render gratuito:** resolvido por fora do código com um monitor do UptimeRobot (HTTP a cada 5 min em `/filmes/streamings`, que também avisa por e-mail se a chave do TMDB falhar). Um aviso de "servidor acordando" no frontend **não ajuda na primeira visita**: o `index.html` vem do mesmo Spring, então o código só roda depois que o servidor acordou. Ficaram para depois: (a) aviso quando um sorteio passar de uns 4 s (aba esquecida aberta, TMDB lento); (b) página num Static Site do Render, que não dorme, repassando `/filmes/*` para a API (mesma origem, sem CORS).
+
 - `toggleService` calcula a nova seleção a partir do valor desenhado (`setValue(valor)`, não `setValue(anterior => ...)`): dois cliques no mesmo instante (só um script consegue) fazem o segundo apagar o primeiro. Para pessoas não acontece, porque o React redesenha entre cliques; trocar por atualização funcional em `useStoredState` deixaria o código à prova disso.
 
 - Agrupar variantes do mesmo streaming ("Netflix" e "Netflix Standard with Ads", "Amazon Channel")? O Matheus vai avaliar depois de ver.
