@@ -295,6 +295,8 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - O `.gitignore` da raiz ignora `/dist/` só na raiz; quem cobre `node_modules` e `dist` do front é o `frontend/.gitignore`. Não apague esse arquivo.
 - Em Markdown, "8.1." não é marcador de lista: o Prettier junta a linha ao item anterior. Use listas com `-`.
 - Windows: o shell do Matheus pode não expandir `{a,b,c}` nem ter `rm`.
+- **Chave errada no Docker/Render aparece como "Não foi possível carregar as categorias"**: o TMDB responde 401 e o backend devolve 500. Procure `código 401` no log (`docker logs` ou log do Render). No teste local, a chave chegou com 14 caracteres (o texto de exemplo); a do TMDB v3 tem 32.
+- Porta 8081 ocupada pelo `spring-boot:run`: rode o contêiner com `-p 8090:8081`.
 - Windows: com o `.jar` rodando, o `mvnw package` falha ("Unable to rename ... .jar"): pare o `java -jar` antes de empacotar.
 - **Lighthouse com Edge:** o `--chrome-path` é ignorado ("No Chrome installations found"). Abra o Edge pelo `puppeteer-core` com `--remote-debugging-port` e passe a porta para a API do Lighthouse; para a tela do filme, use `startFlow` + `snapshot` depois do sorteio. Meça contra o `.jar`, nunca contra o `npm run dev`.
 
@@ -346,13 +348,11 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 - **Passo 7c (revisão e desempenho), num commit só:** `ConfiguracaoWeb` com `Cache-Control: max-age=31536000, public, immutable` só em `/assets/**`; `<link rel="preconnect" href="https://image.tmdb.org">` no `index.html`.
 
-**Pronto, aguardando commit:**
-
 - **Passo 7d (prévia e README):** `public/og-image.jpg` (1200×630), `og:url`, `og:image` (com tipo, tamanho e `alt`), `twitter:card` e `canonical` no `index.html`; README reescrito com capturas em `docs/` (`primeira-tela.jpg`, `tela-do-filme.jpg`, `celular.jpg`).
 
 **Pendente (plano da reescrita):**
 
-- **Passo 8:** deploy no Render a partir da `main` e conferência em produção.
+- **Passo 8:** enviar a tag `v1-vanilla` (só existia na máquina local), juntar a `feat/react-rewrite` na `main` com commit de merge (preserva os commits passo a passo), deixar o Render publicar e conferir em produção (página, `/filmes/*`, `og-image.jpg`, `Cache-Control` de `/assets`, Lighthouse).
 
 **Verificação:**
 
@@ -365,7 +365,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Passo 5f: lint e build passam; Edge headless em 1280×800, 1024×768 e 390×844 sem rolagem lateral; foco vai para o título do filme após o primeiro sorteio; pôster gira (rótulo "Ver capa" no verso); ladrilho sorteia e fica `aria-pressed`; `aria-live` anuncia o filme; erro 500 simulado mostra a mensagem e mantém o filme; sem backdrop, o pôster desfocado aparece; "Faroeste" (fim da lista) fica visível na fileira sem rolar a página; com movimento reduzido o pôster entra parado; sem erros no console.
 - Passo 5g: `.\mvnw.cmd test` passa; `/filmes/sortear` devolve `detalhes` (testado com drama, animação e comédia; filme sem streaming no Brasil vem com lista vazia). No navegador (1280×800 e 390×844): "Ler mais" aparece em sinopse longa e alterna `aria-expanded`; "Onde assistir" mostra logos e link; o verso cabe no card nos dois tamanhos (6 atores, direção e duração); sem erros no console.
 - Passo 5h: `.\mvnw.cmd test` passa; `/filmes/streamings` devolve os 10 serviços; "terror" com Disney+ e HBO Max sorteou filme disponível neles; "faroeste" só na Crunchyroll responde 404. No navegador: painel abre pelo teclado com foco dentro, Esc e clique no fundo fecham e o foco volta ao botão; escolha sobrevive ao recarregar (`[337,1899]`); a URL do sorteio leva `streamings=337,1899`; "Limpar seleção" zera; a mensagem de "nenhum filme" aparece e o filme anterior fica; primeira tela continua sem rolagem em 320×568 e 780×600; sem erros no console. Ajuste da linha do filtro: em 320×568 a linha aparece (sem o botão do cabeçalho), abre o painel, o foco volta para ela, e a tela não rola nem com 3 nomes; em 1280 os dois gatilhos aparecem nas duas telas.
-- Passo 6: `npm run build` grava em `static/` e o Git ignora; `.\mvnw.cmd package` passa e o `.jar` contém `static/index.html` e `assets/`; o `.jar` na porta 8082 serviu `/` (text/html), os assets e `/filmes/streamings`, e o teste completo do filtro passou contra ele sem erros no console. Lockfile tem os binários `linux-x64-musl` (rolldown, Tailwind, lightningcss, oxlint) para o `npm ci` no Alpine. **`docker build` ainda não testado** (Docker Desktop estava fechado).
+- Passo 6: `npm run build` grava em `static/` e o Git ignora; `.\mvnw.cmd package` passa e o `.jar` contém `static/index.html` e `assets/`; o `.jar` na porta 8082 serviu `/` (text/html), os assets e `/filmes/streamings`, e o teste completo do filtro passou contra ele sem erros no console. Lockfile tem os binários `linux-x64-musl` (rolldown, Tailwind, lightningcss, oxlint) para o `npm ci` no Alpine. `docker build` testado no Passo 7d: as 3 etapas passam (`npm ci` no Alpine incluído) e o contêiner serve página e API com `-e TMDB_API_KEY` e `-e PORT`.
 - Passo 6b: `.\mvnw.cmd test` passa; com "documentário" no Claro video (4 filmes), os 4 primeiros sorteios saíram diferentes e, depois de esgotar, 6 sorteios seguidos sem repetir o anterior; no navegador, 12 "Sortear outro" em animação deram 12 filmes distintos, com `excluir` crescendo de 0 a 11. Nos testes automáticos, o `StreamingDialog` fica sempre na página e também tem `aria-pressed`: não use `[aria-pressed]` para saber se a tela do filme apareceu.
 - Passo 7a: `npm run format:check`, `npm run lint` e `npm run build` passam; nenhum arquivo do frontend está em CRLF no índice do Git.
 - Passo 7d: `og-image.jpg` e as tags novas conferidos dentro do `.jar` (`BOOT-INF/classes/static/`); exemplo do README conferido contra `/filmes/sortear` real; format:check (também no README), lint e build passam.
