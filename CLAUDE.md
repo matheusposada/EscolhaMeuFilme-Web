@@ -350,9 +350,9 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 
 - **Passo 7d (prévia e README):** `public/og-image.jpg` (1200×630), `og:url`, `og:image` (com tipo, tamanho e `alt`), `twitter:card` e `canonical` no `index.html`; README reescrito com capturas em `docs/` (`primeira-tela.jpg`, `tela-do-filme.jpg`, `celular.jpg`).
 
-**Pendente (plano da reescrita):**
+- **Passo 8 (deploy):** tag `v1-vanilla` enviada ao GitHub; `feat/react-rewrite` juntada na `main` com `--no-ff` (`b641f1e`); Render publicou a partir da `main`.
 
-- **Passo 8:** enviar a tag `v1-vanilla` (só existia na máquina local), juntar a `feat/react-rewrite` na `main` com commit de merge (preserva os commits passo a passo), deixar o Render publicar e conferir em produção (página, `/filmes/*`, `og-image.jpg`, `Cache-Control` de `/assets`, Lighthouse).
+**A reescrita está concluída.** Próximos passos saem das questões em aberto, a combinar com o Matheus.
 
 **Verificação:**
 
@@ -368,6 +368,7 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Passo 6: `npm run build` grava em `static/` e o Git ignora; `.\mvnw.cmd package` passa e o `.jar` contém `static/index.html` e `assets/`; o `.jar` na porta 8082 serviu `/` (text/html), os assets e `/filmes/streamings`, e o teste completo do filtro passou contra ele sem erros no console. Lockfile tem os binários `linux-x64-musl` (rolldown, Tailwind, lightningcss, oxlint) para o `npm ci` no Alpine. `docker build` testado no Passo 7d: as 3 etapas passam (`npm ci` no Alpine incluído) e o contêiner serve página e API com `-e TMDB_API_KEY` e `-e PORT`.
 - Passo 6b: `.\mvnw.cmd test` passa; com "documentário" no Claro video (4 filmes), os 4 primeiros sorteios saíram diferentes e, depois de esgotar, 6 sorteios seguidos sem repetir o anterior; no navegador, 12 "Sortear outro" em animação deram 12 filmes distintos, com `excluir` crescendo de 0 a 11. Nos testes automáticos, o `StreamingDialog` fica sempre na página e também tem `aria-pressed`: não use `[aria-pressed]` para saber se a tela do filme apareceu.
 - Passo 7a: `npm run format:check`, `npm run lint` e `npm run build` passam; nenhum arquivo do frontend está em CRLF no índice do Git.
+- Passo 8 (produção, https://escolha-meu-filme.onrender.com/): `/`, `/og-image.jpg`, `/favicon.svg`, `/apple-touch-icon.png` e os 3 endpoints de lista com 200; `/assets/*` com cache de um ano e `/` sem; `og:image` e `preconnect` no HTML servido. Teclado igual ao local (3 Tabs até "Sortear filme", foco no título, anel em tudo), sem rolagem lateral de 320 a 1920 e sem rolagem na primeira tela em 390×844. Filtro com Netflix, Disney Plus e HBO Max salvo e lembrado depois de recarregar (`[8,337,1899]`); 4 sorteios em ação com Disney Plus, todos diferentes e disponíveis nele, `excluir` crescendo. Lighthouse em produção: celular 89 de desempenho (LCP 3,7 s; o Render comprime o JS), computador 96; acessibilidade, boas práticas e SEO 100 nos dois. Sem erros no console.
 - Passo 7d: `og-image.jpg` e as tags novas conferidos dentro do `.jar` (`BOOT-INF/classes/static/`); exemplo do README conferido contra `/filmes/sortear` real; format:check (também no README), lint e build passam.
 - Passo 7c: Lighthouse contra o `.jar` (porta 8082, build de produção): primeira tela com acessibilidade, boas práticas e SEO 100 no celular e no computador; desempenho 82 no celular (LCP 4,9 s; antes 80 e 5,5 s) e 93 a 98 no computador; CLS abaixo de 0,04; tela do filme (snapshot depois do sorteio, 390×844 e 1280×800) com acessibilidade e boas práticas 100. `Cache-Control` conferido: `/assets/*` com um ano, `/` sem. Teclado: 3 Tabs até "Sortear filme", Enter sorteia, foco vai ao título, todos os 27 itens da tela do filme mostram o anel e ficam visíveis, ordem igual à visual. Sem rolagem lateral em 320, 768, 1024 e 1920; sem erros no console. `.\mvnw.cmd test` passa.
 - Passo 7b: `/favicon.svg` e `/apple-touch-icon.png` respondem 200 no Vite (5173) e no Spring (8081); nenhuma resposta com erro nem erro no console (o 404 do `favicon.ico` sumiu); format:check, lint e build passam.
@@ -382,6 +383,8 @@ Definida em `FilmeController.java`. O frontend chama sempre caminhos relativos (
 - Não reescrever histórico já enviado (`push --force`) sem o Matheus pedir.
 
 ## Questões em aberto
+
+- `toggleService` calcula a nova seleção a partir do valor desenhado (`setValue(valor)`, não `setValue(anterior => ...)`): dois cliques no mesmo instante (só um script consegue) fazem o segundo apagar o primeiro. Para pessoas não acontece, porque o React redesenha entre cliques; trocar por atualização funcional em `useStoredState` deixaria o código à prova disso.
 
 - Agrupar variantes do mesmo streaming ("Netflix" e "Netflix Standard with Ads", "Amazon Channel")? O Matheus vai avaliar depois de ver.
 - "Surpreenda-me" com filtro pode cair num gênero sem filmes e mostrar a mensagem de "nenhum filme"; vale tentar outro gênero automaticamente?
