@@ -1,0 +1,13 @@
+# Segredos nunca entram na imagem: no Render a chave vem de variável de ambiente.
+src/main/resources/application-secrets.properties
+.env
+
+# Gerados: a imagem refaz o build do zero.
+target/
+src/main/resources/static/
+frontend/node_modules/
+frontend/dist/
+
+.git/
+.idea/
+.vscode/

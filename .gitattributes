@@ -1,2 +1,5 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+
+# O Prettier exige LF; sem isto, o core.autocrlf=true do Windows faria o checkout em CRLF e o format:check falharia.
+frontend/** text=auto eol=lf

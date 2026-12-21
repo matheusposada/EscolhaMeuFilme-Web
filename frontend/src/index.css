@@ -1,0 +1,105 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', sans-serif;
+
+  --color-accent: #f5b544;
+  --color-accent-hover: #f8c76c;
+  --color-accent-ink: #1a1203;
+  --color-background: #0d0b09;
+  --color-surface: #1b1712;
+  --color-field: #120f0c;
+  --color-border: #2e2820;
+  --color-foreground: #f3f1ee;
+  --color-muted: #b5b0aa;
+  --color-disabled: #3a342c;
+  --color-danger: #ff9b85;
+
+  --animate-card-in: card-in 0.4s ease-out both;
+  --animate-fade-in: fade-in 0.6s ease-out both;
+  --animate-wall-up: wall-scroll 70s linear infinite;
+  --animate-wall-down: wall-scroll 70s linear infinite reverse;
+
+  @keyframes card-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  @keyframes wall-scroll {
+    to {
+      transform: translateY(-50%);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@utility wall-tilt {
+  transform-origin: 50% 0;
+  transform: translateX(-50%) perspective(1400px) rotateX(16deg) rotateY(-14deg) rotateZ(-8deg);
+}
+
+@utility bg-wall-fade-side {
+  background:
+    radial-gradient(circle at 75% 50%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 60%),
+    linear-gradient(
+      to right,
+      var(--color-background) 0%,
+      color-mix(in srgb, var(--color-background) 70%, transparent) 30%,
+      color-mix(in srgb, var(--color-background) 35%, transparent) 100%
+    ),
+    linear-gradient(to top, var(--color-background) 0%, transparent 25%),
+    linear-gradient(to bottom, var(--color-background) 0%, transparent 20%);
+}
+
+@utility bg-wall-fade-bottom {
+  background:
+    linear-gradient(to bottom, var(--color-background) 0%, transparent 28%),
+    linear-gradient(
+      to top,
+      var(--color-background) 5%,
+      color-mix(in srgb, var(--color-background) 55%, transparent) 55%,
+      color-mix(in srgb, var(--color-background) 35%, transparent) 100%
+    ),
+    radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--color-accent) 20%, transparent), transparent 70%);
+}
+
+@utility bg-backdrop-fade-side {
+  background:
+    linear-gradient(
+      to right,
+      var(--color-background) 0,
+      color-mix(in srgb, var(--color-background) 85%, transparent) 40rem,
+      transparent 85%
+    ),
+    linear-gradient(
+      to top,
+      var(--color-background) 0,
+      color-mix(in srgb, var(--color-background) 85%, transparent) 12rem,
+      transparent 50%
+    ),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-background) 60%, transparent) 0, transparent 8rem);
+}
+
+@utility bg-backdrop-fade-bottom {
+  background:
+    linear-gradient(to top, var(--color-background) 0, transparent 70%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-background) 60%, transparent) 0, transparent 30%);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply min-h-screen bg-background font-sans text-foreground antialiased;
+  }
+}
